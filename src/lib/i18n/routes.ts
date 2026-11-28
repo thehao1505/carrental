@@ -18,6 +18,10 @@ export const routePaths = {
     vi: "/thue-xe/du-lich-dak-lak",
     en: "/en/car-rental/dak-lak-travel",
   },
+  carRentalHighlands: {
+    vi: "/thue-xe/du-lich-tay-nguyen",
+    en: "/en/car-rental/central-highlands",
+  },
   carRentalCorporate: {
     vi: "/thue-xe/doanh-nghiep",
     en: "/en/car-rental/corporate",

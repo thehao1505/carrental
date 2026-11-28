@@ -1,6 +1,7 @@
 import { defaultLocale, type Locale } from "@/lib/i18n";
 import type { PageSeo } from "../page-seo";
 import { toursContent } from "./content";
+import { money, tourPrices } from "./tour-prices";
 
 /**
  * The FAQ rich result and the FAQ people read are the same questions, so the
@@ -73,7 +74,7 @@ const touristTripSchema: Record<Locale, Record<string, unknown>> = {
         "@type": "Offer",
         name: "Tour 1 ngày – Văn Hóa Buôn Ma Thuột",
         priceCurrency: "VND",
-        price: "1200000",
+        price: String(tourPrices.oneDay[0]),
         description: "Xe 4 chỗ, trọn ngày, bao gồm tài xế và nhiên liệu",
         availability: "https://schema.org/InStock",
         url: "https://www.dvdldaiduong.com/tour-dak-lak",
@@ -82,7 +83,7 @@ const touristTripSchema: Record<Locale, Record<string, unknown>> = {
         "@type": "Offer",
         name: "Tour 2 ngày 1 đêm – Phiêu Lưu Tây Nguyên",
         priceCurrency: "VND",
-        price: "2400000",
+        price: String(tourPrices.twoDays[0]),
         description: "Xe 4 chỗ, 2 ngày 1 đêm, bao gồm tài xế và nhiên liệu",
         availability: "https://schema.org/InStock",
         url: "https://www.dvdldaiduong.com/tour-dak-lak",
@@ -91,7 +92,7 @@ const touristTripSchema: Record<Locale, Record<string, unknown>> = {
         "@type": "Offer",
         name: "Tour 3 ngày 2 đêm – Khám Phá Tây Nguyên Toàn Diện",
         priceCurrency: "VND",
-        price: "3600000",
+        price: String(tourPrices.threeDays[0]),
         description: "Xe 4 chỗ, 3 ngày 2 đêm, bao gồm tài xế và nhiên liệu",
         availability: "https://schema.org/InStock",
         url: "https://www.dvdldaiduong.com/tour-dak-lak",
@@ -151,7 +152,7 @@ const touristTripSchema: Record<Locale, Record<string, unknown>> = {
         "@type": "Offer",
         name: "1-day tour – Buon Ma Thuot culture",
         priceCurrency: "VND",
-        price: "1200000",
+        price: String(tourPrices.oneDay[0]),
         description: "4-seat car, full day, driver and fuel included",
         availability: "https://schema.org/InStock",
         url: "https://www.dvdldaiduong.com/en/dak-lak-tours",
@@ -160,7 +161,7 @@ const touristTripSchema: Record<Locale, Record<string, unknown>> = {
         "@type": "Offer",
         name: "2 days 1 night – Central Highlands adventure",
         priceCurrency: "VND",
-        price: "2400000",
+        price: String(tourPrices.twoDays[0]),
         description: "4-seat car, 2 days 1 night, driver and fuel included",
         availability: "https://schema.org/InStock",
         url: "https://www.dvdldaiduong.com/en/dak-lak-tours",
@@ -169,7 +170,7 @@ const touristTripSchema: Record<Locale, Record<string, unknown>> = {
         "@type": "Offer",
         name: "3 days 2 nights – the complete Central Highlands",
         priceCurrency: "VND",
-        price: "3600000",
+        price: String(tourPrices.threeDays[0]),
         description: "4-seat car, 3 days 2 nights, driver and fuel included",
         availability: "https://schema.org/InStock",
         url: "https://www.dvdldaiduong.com/en/dak-lak-tours",
@@ -219,12 +220,12 @@ const breadcrumbSchema: Record<Locale, Record<string, unknown>> = {
 
 export const toursSeo: Record<Locale, PageSeo> = {
   vi: {
-    title: "Tour Đắk Lắk Xe Riêng | Từ 1.200.000đ/Xe",
-    description: "Tour Đắk Lắk xe riêng có tài xế – giá từ 1.200.000đ/xe/ngày. 3 gói lịch trình: văn hóa 1 ngày, phiêu lưu 2N1Đ, toàn diện 3N2Đ. Tùy chỉnh tự do, không phụ thu ẩn.",
+    title: `Tour Đắk Lắk Xe Riêng | Từ ${money(tourPrices.oneDay[0], "vi")}/Xe`,
+    description: `Tour Đắk Lắk xe riêng có tài xế – giá từ ${money(tourPrices.oneDay[0], "vi")}/xe/ngày. 3 gói lịch trình: văn hóa 1 ngày, phiêu lưu 2N1Đ, toàn diện 3N2Đ. Tùy chỉnh tự do, không phụ thu ẩn.`,
     keywords: ["tour Đắk Lắk", "tour Đắk Lắk 2 ngày 1 đêm", "tour Đắk Lắk 3 ngày 2 đêm", "tour Đắk Lắk xe riêng", "tour Tây Nguyên", "tour Buôn Ma Thuột", "tour Đắk Lắk bao nhiêu tiền", "tour Buôn Đôn", "tour Hồ Lắk", "thuê xe tour Đắk Lắk có tài xế", "DVDL Đại Dương Ban Mê"],
     og: {
       title: "Tour Đắk Lắk 2-3 Ngày: Xe Riêng Có Tài Xế | DVDL Đại Dương Ban Mê",
-      description: "3 gói tour Đắk Lắk linh hoạt – xe riêng, tài xế bản địa, không chờ đợi. Giá từ 1.200.000đ/xe. Khám phá Buôn Đôn, Hồ Lắk, Dray Nur, Yok Đôn.",
+      description: `3 gói tour Đắk Lắk linh hoạt – xe riêng, tài xế bản địa, không chờ đợi. Giá từ ${money(tourPrices.oneDay[0], "vi")}/xe. Khám phá Buôn Đôn, Hồ Lắk, Dray Nur, Yok Đôn.`,
       images: [
         {
           url: "/images/taynguyen.webp",
@@ -236,17 +237,17 @@ export const toursSeo: Record<Locale, PageSeo> = {
     },
     twitter: {
       title: "Tour Đắk Lắk Xe Riêng 1-3 Ngày | DVDL Đại Dương Ban Mê",
-      description: "Giá từ 1.200.000đ/xe/ngày. Khám phá Tây Nguyên thoải mái với lịch trình riêng tư, không chờ tour đoàn.",
+      description: `Giá từ ${money(tourPrices.oneDay[0], "vi")}/xe/ngày. Khám phá Tây Nguyên thoải mái với lịch trình riêng tư, không chờ tour đoàn.`,
     },
     schemas: [touristTripSchema.vi, faqSchema("vi"), breadcrumbSchema.vi],
   },
   en: {
-    title: "Dak Lak Private Tours | From 1,200,000₫ per Vehicle",
-    description: "Private Dak Lak tours with your own car and driver — from 1,200,000₫ per vehicle per day. Three itineraries: 1-day culture, 2D1N adventure, 3D2N complete. Fully customisable, no hidden extras.",
+    title: `Dak Lak Private Tours | From ${money(tourPrices.oneDay[0], "en")} per Vehicle`,
+    description: `Private Dak Lak tours with your own car and driver — from ${money(tourPrices.oneDay[0], "en")} per vehicle per day. Three itineraries: 1-day culture, 2D1N adventure, 3D2N complete. Fully customisable, no hidden extras.`,
     keywords: ["Dak Lak tour", "Dak Lak tour 2 days 1 night", "Dak Lak tour 3 days 2 nights", "Dak Lak private tour", "Central Highlands tour", "Buon Ma Thuot tour", "how much is a Dak Lak tour", "Buon Don tour", "Lak Lake tour", "Dak Lak tour with private driver", "DVDL Dai Duong Ban Me"],
     og: {
       title: "Dak Lak Tours, 2-3 Days: Your Own Car and Driver | DVDL Dai Duong Ban Me",
-      description: "Three flexible Dak Lak tour packages - private vehicle, local driver, no waiting around. From 1,200,000₫ per vehicle. Buon Don, Lak Lake, Dray Nur, Yok Don.",
+      description: `Three flexible Dak Lak tour packages - private vehicle, local driver, no waiting around. From ${money(tourPrices.oneDay[0], "en")} per vehicle. Buon Don, Lak Lake, Dray Nur, Yok Don.`,
       images: [
         {
           url: "/images/taynguyen.webp",
@@ -258,7 +259,7 @@ export const toursSeo: Record<Locale, PageSeo> = {
     },
     twitter: {
       title: "Dak Lak Private Tours, 1-3 Days | DVDL Dai Duong Ban Me",
-      description: "From 1,200,000₫ per vehicle per day. See the Central Highlands at your own pace, on your own itinerary.",
+      description: `From ${money(tourPrices.oneDay[0], "en")} per vehicle per day. See the Central Highlands at your own pace, on your own itinerary.`,
     },
     schemas: [touristTripSchema.en, faqSchema("en"), breadcrumbSchema.en],
   },

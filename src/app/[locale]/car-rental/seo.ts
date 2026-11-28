@@ -77,7 +77,7 @@ export const listingSeo: Record<Locale, ListingSeo> = {
           name: "DVDL Đại Dương Ban Mê có cho thuê xe tự lái không?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Hiện tại DVDL Đại Dương Ban Mê chủ yếu cung cấp dịch vụ thuê xe có tài xế để đảm bảo an toàn tối đa. Tài xế là người bản địa, am hiểu địa hình Tây Nguyên và có thể kiêm vai trò hướng dẫn viên không chính thức.",
+            text: "Không. DVDL Đại Dương Ban Mê chỉ cho thuê xe có tài xế, không cho thuê xe tự lái. Tài xế là người bản địa, am hiểu địa hình Tây Nguyên và có thể kiêm vai trò hướng dẫn viên không chính thức.",
           },
         },
         {
@@ -187,7 +187,7 @@ export const listingSeo: Record<Locale, ListingSeo> = {
           name: "Do you offer self-drive rental?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "We currently focus on rental with a driver to maximise safety. Our drivers are locals who know the Central Highlands terrain and can act as informal guides during the trip.",
+            text: "No. We only rent cars with a driver; we don't offer self-drive. Our drivers are locals who know the Central Highlands terrain and can act as informal guides during the trip.",
           },
         },
         {

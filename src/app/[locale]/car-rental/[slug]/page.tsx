@@ -5,6 +5,7 @@ import {
   carRentalAlternates,
   carRentalUrl,
   defaultLocale,
+  formatNumber,
   getDictionary,
   interpolate,
   locales,
@@ -20,7 +21,62 @@ import { priceFor } from "./prices";
 import { detailSeo } from "./seo";
 
 type Params = { params: Promise<{ locale: string; slug: string }> };
-type Vehicle = { slug: string; title: string; image: string };
+type Vehicle = {
+  slug: string;
+  title: string;
+  image: string;
+  metaDescription: string;
+  content: string;
+};
+
+/** "Thuê xe 7 chỗ tại Buôn Ma Thuột – từ 1.100.000đ/ngày", or the bare name. */
+function metaTitle(xe: Vehicle, locale: Locale) {
+  const price = priceFor(xe.slug, locale);
+  return price
+    ? interpolate(detailSeo[locale].titleWithPrice, {
+        title: xe.title,
+        price: formatNumber(price.low, locale),
+      })
+    : xe.title;
+}
+
+const stripTags = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Question/answer pairs from the FAQ already on the page: each
+ * `<details><summary>Q</summary><p>A</p></details>` in the vehicle's content.
+ * Reading them from the rendered copy keeps the schema and the visible FAQ from
+ * drifting apart.
+ */
+function faqFromContent(content: string) {
+  const pairs: { q: string; a: string }[] = [];
+  const re =
+    /<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>\s*<p[^>]*>([\s\S]*?)<\/p>\s*<\/details>/g;
+  for (const m of content.matchAll(re)) {
+    const q = stripTags(m[1]);
+    const a = stripTags(m[2]);
+    if (q && a) pairs.push({ q, a });
+  }
+  return pairs;
+}
+
+function buildFaqSchema(xe: Vehicle) {
+  const pairs = faqFromContent(xe.content);
+  if (pairs.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: pairs.map(({ q, a }) => ({
+      "@type": "Question",
+      name: q,
+      acceptedAnswer: { "@type": "Answer", text: a },
+    })),
+  };
+}
 
 /**
  * The six vehicles are static data, so an unknown slug is never a page that
@@ -49,7 +105,7 @@ function buildServiceSchema(xe: Vehicle, locale: Locale) {
     "@type": "Service",
     name: xe.title,
     serviceType: "Car Rental",
-    description: interpolate(seo.description, { title: xe.title }),
+    description: xe.metaDescription,
     url: canonicalUrl,
     ...(locale === defaultLocale ? {} : { inLanguage: locale }),
     image: xe.image.startsWith("http") ? xe.image : `${siteUrl}${xe.image}`,
@@ -134,13 +190,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     interpolate(template, { title: xe.title });
 
   return {
-    title: xe.title,
-    description: fill(seo.description),
+    title: metaTitle(xe, locale),
+    description: xe.metaDescription,
     keywords: seo.keywords(xe.title),
     alternates: carRentalAlternates(slug, locale),
     openGraph: {
       title: fill(seo.ogTitle),
-      description: fill(seo.ogDescription),
+      description: xe.metaDescription,
       url: carRentalUrl(slug, locale),
       locale: ogLocale[locale],
       alternateLocale: locales
@@ -177,6 +233,7 @@ export default async function CarRentalDetailPage({ params }: Params) {
   const items = getCarRentalData(locale);
   const xe = items.find((x) => x.slug === slug);
   const dict = await getDictionary(locale);
+  const faqSchema = xe ? buildFaqSchema(xe) : null;
 
   return (
     <>
@@ -194,6 +251,12 @@ export default async function CarRentalDetailPage({ params }: Params) {
               __html: JSON.stringify(buildBreadcrumbSchema(xe, locale)),
             }}
           />
+          {faqSchema && (
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+            />
+          )}
         </>
       )}
       <ThueXeSlugPage

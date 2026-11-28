@@ -1,5 +1,7 @@
 import type { Dictionary } from "../types";
 import { carRentalPath, path } from "../routes";
+import { dailyPriceVND, num, vnd } from "@/lib/data/vehicle-prices";
+import { priceVaries } from "@/lib/data/price-note";
 
 const p = (key: Parameters<typeof path>[0]) => path(key, "vi") as string;
 
@@ -7,10 +9,10 @@ export const vi = {
   htmlLang: "vi",
 
   site: {
-    titleDefault: "Cho Thuê Xe Đắk Lắk | Xe 4-45 Chỗ Có Tài Xế | DVDL",
+    titleDefault: "Thuê Xe Du Lịch Buôn Ma Thuột | Xe 4-45 Chỗ Có Tài Xế | DVDL",
     titleTemplate: "%s | DVDL Đại Dương Ban Mê",
     description:
-      "Cho thuê xe Đắk Lắk uy tín – xe 4-45 chỗ có tài xế, tour nội địa, team building và sự kiện tại Buôn Ma Thuột.",
+      `Thuê xe du lịch Buôn Ma Thuột có tài xế: xe 4-45 chỗ và limousine, giá từ ${vnd(dailyPriceVND["4-seat"].low, "vi")}/ngày, đón sân bay, đi Buôn Đôn, Đà Lạt, Nha Trang. Gọi 0941 437 070.`,
     keywords: [
       "du lịch Buôn Ma Thuột",
       "thuê xe du lịch Đắk Lắk",
@@ -19,14 +21,15 @@ export const vi = {
       "tour riêng BMT",
       "tổ chức sự kiện Đắk Lắk",
       "dịch vụ du lịch Daklak",
-      "thuê xe tự lái Buôn Ma Thuột",
+      "thuê xe du lịch Buôn Ma Thuột",
+      "thuê xe có tài xế Buôn Ma Thuột",
       "team building Đắk Lắk",
       "tour Buôn Ma Thuột",
     ],
     ogTitle:
-      "Cho Thuê Xe Đắk Lắk | Xe 4-45 Chỗ Có Tài Xế | DVDL Đại Dương Ban Mê",
+      "Thuê Xe Du Lịch Buôn Ma Thuột Có Tài Xế | Đại Dương Ban Mê",
     ogImageAlt: "DVDL Đại Dương Ban Mê - Tour du lịch và thuê xe Đắk Lắk",
-    twitterTitle: "Cho Thuê Xe Đắk Lắk | Xe 4-45 Chỗ Có Tài Xế",
+    twitterTitle: "Thuê Xe Du Lịch Buôn Ma Thuột | Xe 4-45 Chỗ Có Tài Xế",
   },
 
   header: {
@@ -103,6 +106,7 @@ export const vi = {
           { label: "Tất cả dịch vụ thuê xe", href: p("carRental") },
           { label: "Thuê xe có tài xế", href: `${p("news")}/thue-xe-co-tai-xe` },
           { label: "Thuê xe du lịch Đắk Lắk", href: p("carRentalTravel") },
+          { label: "Thuê xe du lịch Tây Nguyên", href: p("carRentalHighlands") },
           {
             label: "Thuê xe 16 chỗ",
             href: carRentalPath("thue-xe-16-cho", "vi"),
@@ -160,6 +164,10 @@ export const vi = {
       imageAlt: "Bảng giá thuê xe Buôn Ma Thuột",
       h1: "Bảng giá cho thuê xe ô tô du lịch tại Đắk Lắk năm 2026",
     },
+    summary: {
+      label: "Tóm tắt giá",
+      body: "Giá thuê xe du lịch Buôn Ma Thuột có tài xế, đã gồm xăng dầu: đón sân bay về trung tâm {airport4} (xe 4 chỗ), {airport16} (xe 16 chỗ). City tour 1 ngày {city4} – {city16}. Đi Buôn Đôn 2 chiều {buonDon4} – {buonDon16}. Buôn Ma Thuột – Đà Lạt {dalat4} – {dalat16}. Tính theo km: {km4}–{km4max} (4 chỗ), {km16}–{km16max} (16 chỗ). Xe 29 chỗ {coach29}/ngày, 45 chỗ {coach45}/ngày. Chỉ cho thuê xe có tài xế, không cho thuê tự lái.",
+    },
     intro: {
       h2: "Mức giá thuê xe du lịch không cố định.",
       lead: "Giá thuê xe ô tô có thể thay đổi phụ thuộc vào những yếu tố sau đây:",
@@ -187,11 +195,11 @@ export const vi = {
           ["Sân bay BMT – M’Đrăk", "1 lượt", "90km"],
           ["Sân bay BMT – Buôn Đôn", "1 lượt", "35km"],
           ["Sân bay BMT – Ea Sup hoặc Ea Hleo", "1 lượt", "80km"],
-          ["Sân bay BMT – Đăk Mil, Đắk Nông", "1 lượt", "65km"],
-          ["Sân bay BMT – Gia Nghĩa, Đắk Nông", "1 lượt", "130km"],
-          ["Sân bay BMT – Pleiku, Gia Lai", "1 lượt", "185km"],
+          ["Sân bay BMT – Đắk Mil, Lâm Đồng (trước là Đắk Nông)", "1 lượt", "65km"],
+          ["Sân bay BMT – Gia Nghĩa, Lâm Đồng (trước là Đắk Nông)", "1 lượt", "135km"],
+          ["Sân bay BMT – Pleiku, Gia Lai", "1 lượt", "180km"],
         ],
-        note: "* Giá đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường, bến bãi và hóa đơn VAT.",
+        note: `* Giá đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường, bến bãi và hóa đơn VAT. ${priceVaries.vi}`,
       },
       {
         h2: "Bảng giá thuê xe theo số km và số chiều",
@@ -204,7 +212,7 @@ export const vi = {
           ["50-100km", "2"],
           ["Trên 100km", "2"],
         ],
-        note: "* Giá đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường, bến bãi và hóa đơn VAT.",
+        note: `* Giá đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường, bến bãi và hóa đơn VAT. ${priceVaries.vi}`,
       },
       {
         h2: "Bảng giá thuê xe theo lộ trình từ Buôn Ma Thuột",
@@ -220,13 +228,13 @@ export const vi = {
           ["City tour + Núi đá voi + Hồ Lắk", "1 ngày"],
           ["Tour Đắk Lắk 2 ngày 1 đêm", "2 ngày"],
           ["Tour Đắk Lắk 3 ngày 2 đêm", "3 ngày"],
-          ["Buôn Ma Thuột – Gia Nghĩa", "125km"],
-          ["Buôn Ma Thuột – Pleiku, Gia Lai", "185km"],
-          ["Buôn Ma Thuột – Nha Trang", "185km"],
-          ["Buôn Ma Thuột – Đà Lạt", "330km"],
-          ["Buôn Ma Thuột – Hồ Chí Minh", "-"],
+          ["Buôn Ma Thuột – Gia Nghĩa, Lâm Đồng (trước là Đắk Nông)", "125km"],
+          ["Buôn Ma Thuột – Pleiku, Gia Lai", "180km"],
+          ["Buôn Ma Thuột – Nha Trang", "190km"],
+          ["Buôn Ma Thuột – Đà Lạt", "195km"],
+          ["Buôn Ma Thuột – TP. Hồ Chí Minh", "355km"],
         ],
-        note: "* Giá đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường, bến bãi và hóa đơn VAT.",
+        note: `* Giá đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường, bến bãi và hóa đơn VAT. ${priceVaries.vi}`,
       },
       {
         h2: "Thuê xe 29 chỗ, 45 chỗ giá bao nhiêu?",
@@ -236,7 +244,7 @@ export const vi = {
           ["Giá/km nội thành"],
           ["Giá/ngày trọn gói"],
         ],
-        note: "Phù hợp cho đoàn doanh nghiệp, team building, sự kiện, du lịch nhóm lớn. Liên hệ để nhận báo giá theo hành trình cụ thể.",
+        note: `Phù hợp cho đoàn doanh nghiệp, team building, sự kiện, du lịch nhóm lớn. Liên hệ để nhận báo giá theo hành trình cụ thể. ${priceVaries.vi}`,
       },
     ],
     priceFormat: { amount: "{amount}đ", perKm: "{amount}đ/km", from: "từ {amount}đ" },
@@ -309,12 +317,12 @@ export const vi = {
     home: {
       hero: {
         tagline: "Tận tâm. Chuyên nghiệp.",
-        h1: "Cho Thuê Xe Du Lịch Đắk Lắk - Xe 4 đến 45 Chỗ Có Tài Xế",
+        h1: "Thuê Xe Du Lịch Buôn Ma Thuột - Xe 4 đến 45 Chỗ Có Tài Xế",
         intro:
           "Cho thuê xe ô tô có tài xế tại DVDL Đại Dương Ban Mê - Đa dạng xe 4-45 chỗ, giá tốt, thủ tục nhanh, giao xe tận nơi. Đặt xe dễ dàng chỉ trong vài phút!",
         pricingPrompt: "Xem bảng giá và đặt lịch",
-        priceLine: "Giá từ 800.000đ/ngày có tài xế — 4 đến 45 chỗ",
-        facts: "Tài xế người Ban Mê · Hoạt động từ 2018 · Nghe máy 06:00–22:00 mỗi ngày",
+        priceLine: `Giá từ ${vnd(dailyPriceVND["4-seat"].low, "vi")}/ngày có tài xế — 4 đến 45 chỗ`,
+        facts: "Tài xế người Ban Mê · Hoạt động từ 2018 · Nhận đặt xe 24/7",
         callCta: "Gọi 0941 437 070",
         zaloCta: "Nhắn Zalo",
         seatRailLabel: "Chọn loại xe để xem nội thất",
@@ -412,12 +420,12 @@ export const vi = {
           bestFor: "Phù hợp cho",
         },
         rows: [
-          { type: "Xe 4 chỗ", seats: "4", price: "800.000đ", bestFor: "Cá nhân & cặp đôi" },
-          { type: "Xe 7 chỗ", seats: "7", price: "1.100.000đ", bestFor: "Gia đình nhỏ" },
-          { type: "Xe 16 chỗ", seats: "16", price: "1.500.000đ", bestFor: "Nhóm & tour" },
-          { type: "Xe 29 chỗ", seats: "29", price: "2.500.000đ", bestFor: "Đoàn vừa" },
-          { type: "Xe 45 chỗ", seats: "45", price: "3.500.000đ", bestFor: "Đoàn lớn & team building" },
-          { type: "Limousine", seats: "6", price: "2.000.000đ", bestFor: "VIP & sự kiện" },
+          { type: "Xe 4 chỗ", seats: "4", price: vnd(dailyPriceVND["4-seat"].low, "vi"), bestFor: "Cá nhân & cặp đôi" },
+          { type: "Xe 7 chỗ", seats: "7", price: vnd(dailyPriceVND["7-seat"].low, "vi"), bestFor: "Gia đình nhỏ" },
+          { type: "Xe 16 chỗ", seats: "16", price: vnd(dailyPriceVND["16-seat"].low, "vi"), bestFor: "Nhóm & tour" },
+          { type: "Xe 29 chỗ", seats: "29", price: vnd(dailyPriceVND["29-seat"].low, "vi"), bestFor: "Đoàn vừa" },
+          { type: "Xe 45 chỗ", seats: "45", price: vnd(dailyPriceVND["45-seat"].low, "vi"), bestFor: "Đoàn lớn & team building" },
+          { type: "Limousine", seats: "6", price: vnd(dailyPriceVND["limousine"].low, "vi"), bestFor: "VIP & sự kiện" },
         ],
       },
       whyUs: {
@@ -487,12 +495,12 @@ export const vi = {
             "Sang trọng, đẳng cấp. Phù hợp sự kiện đặc biệt, đón tiễn khách VIP và hội nghị cao cấp.",
         },
         startingPrices: {
-          "thue-xe-4-cho": "800.000",
-          "thue-xe-7-cho": "1.100.000",
-          "thue-xe-16-cho": "1.500.000",
-          "thue-xe-29-cho": "2.500.000",
-          "thue-xe-45-cho": "3.500.000",
-          "thue-xe-limousine": "2.000.000",
+          "thue-xe-4-cho": num(dailyPriceVND["4-seat"].low, "vi"),
+          "thue-xe-7-cho": num(dailyPriceVND["7-seat"].low, "vi"),
+          "thue-xe-16-cho": num(dailyPriceVND["16-seat"].low, "vi"),
+          "thue-xe-29-cho": num(dailyPriceVND["29-seat"].low, "vi"),
+          "thue-xe-45-cho": num(dailyPriceVND["45-seat"].low, "vi"),
+          "thue-xe-limousine": num(dailyPriceVND["limousine"].low, "vi"),
         },
       },
       destinations: {

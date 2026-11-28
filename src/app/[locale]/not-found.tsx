@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { headers } from "next/headers";
-import { defaultLocale, getDictionary, isLocale, path } from "@/lib/i18n";
+import NotFoundBody from "@/features/not-found-body";
+import { notFoundCopy } from "@/features/not-found-copy";
 
 /**
  * 404 for a route that matched but then called `notFound()` — an unknown locale
@@ -12,35 +11,10 @@ import { defaultLocale, getDictionary, isLocale, path } from "@/lib/i18n";
  * app/[locale]/layout.tsx already supplies <html>, header and footer. Both
  * files are needed — one alone leaves the other case on Next's bare error page.
  *
- * Locale comes from the `x-locale` header (src/proxy.ts): not-found.tsx never
- * receives route params.
+ * Don't read request headers here: Next prerenders this boundary with every
+ * route under the layout, so `headers()` would make the whole site dynamic.
+ * NotFoundBody picks the language from the URL in the browser instead.
  */
 export default async function LocaleNotFound() {
-  const raw = (await headers()).get("x-locale") ?? defaultLocale;
-  const locale = isLocale(raw) ? raw : defaultLocale;
-  const { notFound } = await getDictionary(locale);
-
-  return (
-    <div className="max-w-2xl mx-auto px-6 py-24 text-center">
-      <p className="text-6xl font-bold text-forest-500 mb-4">404</p>
-      <h1 className="text-2xl font-bold text-forest-600 mb-4">
-        {notFound.heading}
-      </h1>
-      <p className="text-gray-600 mb-8">{notFound.body}</p>
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <Link
-          href={path("home", locale) ?? "/"}
-          className="rounded-md bg-forest-500 px-6 py-3 text-white hover:bg-forest-600"
-        >
-          {notFound.homeCta}
-        </Link>
-        <Link
-          href={path("contact", locale) ?? "/"}
-          className="rounded-md border border-forest-500 px-6 py-3 text-forest-500 hover:bg-forest-50"
-        >
-          {notFound.contactCta}
-        </Link>
-      </div>
-    </div>
-  );
+  return <NotFoundBody copy={await notFoundCopy()} />;
 }

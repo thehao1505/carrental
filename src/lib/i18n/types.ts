@@ -140,6 +140,11 @@ export type Dictionary = {
    */
   pricing: {
     hero: { imageAlt: string; h1: string };
+    /**
+     * Answer-first price summary above the tables. `{name}` tokens are filled
+     * from price-tables.ts by BangGiaCard, so the numbers have one source.
+     */
+    summary: { label: string; body: string };
     intro: {
       h2: string;
       lead: string;

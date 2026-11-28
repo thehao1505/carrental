@@ -1,8 +1,8 @@
-import Link from "next/link";
-import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { defaultLocale, getDictionary, isLocale, path } from "@/lib/i18n";
+import { defaultLocale, getDictionary, path } from "@/lib/i18n";
+import NotFoundBody from "@/features/not-found-body";
+import { notFoundCopy } from "@/features/not-found-copy";
 import Header from "@/features/header";
 import Footer from "@/features/footer";
 import SubHeader from "@/features/sub-header";
@@ -25,15 +25,15 @@ const geistMono = Geist_Mono({
  *
  * Analytics is deliberately left out: a 404 is not a pageview worth recording.
  *
- * The locale comes from the `x-locale` header set in src/proxy.ts, because
- * not-found.tsx never receives route params. That header is read here and
- * nowhere else.
+ * not-found.tsx never receives route params, and reading the locale from a
+ * request header would make every page dynamic (Next prerenders this boundary
+ * with each route). So the chrome is in the default locale and NotFoundBody
+ * picks the message's language from the URL in the browser.
  */
 export default async function NotFound() {
-  const raw = (await headers()).get("x-locale") ?? defaultLocale;
-  const locale = isLocale(raw) ? raw : defaultLocale;
+  const locale = defaultLocale;
   const dict = await getDictionary(locale);
-  const { notFound } = dict;
+  const copy = await notFoundCopy();
 
   return (
     <html lang={dict.htmlLang}>
@@ -48,27 +48,7 @@ export default async function NotFound() {
           locale={locale}
         />
         <main>
-          <div className="max-w-2xl mx-auto px-6 py-24 text-center">
-            <p className="text-6xl font-bold text-forest-500 mb-4">404</p>
-            <h1 className="text-2xl font-bold text-forest-600 mb-4">
-              {notFound.heading}
-            </h1>
-            <p className="text-gray-600 mb-8">{notFound.body}</p>
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link
-                href={path("home", locale) ?? "/"}
-                className="rounded-md bg-forest-500 px-6 py-3 text-white hover:bg-forest-600"
-              >
-                {notFound.homeCta}
-              </Link>
-              <Link
-                href={path("contact", locale) ?? "/"}
-                className="rounded-md border border-forest-500 px-6 py-3 text-forest-500 hover:bg-forest-50"
-              >
-                {notFound.contactCta}
-              </Link>
-            </div>
-          </div>
+          <NotFoundBody copy={copy} />
         </main>
         <Footer dict={dict} locale={locale} />
       </body>

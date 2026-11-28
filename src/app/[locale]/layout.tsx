@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { headers } from "next/headers";
 import "../globals.css";
 import {
   alternates,
@@ -103,7 +102,6 @@ export default async function RootLayout({
   children,
   params,
 }: Readonly<{ children: React.ReactNode }> & LocaleParams) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const locale = resolveLocale((await params).locale);
   const dict = await getDictionary(locale);
   // The suggestion banner speaks the language it offers, so it needs the copy
@@ -121,27 +119,14 @@ export default async function RootLayout({
     <html lang={dict.htmlLang}>
       <head>
         {/* Google Tag Manager */}
-        <Script id="google-tag-manager" strategy="lazyOnload" nonce={nonce}>
+        {/* GA4 (G-9VSEK22HM5) is a Google tag inside this container. Don't
+            also load gtag.js here: that sends every page view twice. */}
+        <Script id="google-tag-manager" strategy="lazyOnload">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-KK22VG58');`}
-        </Script>
-        {/* Google Analytics */}
-        <Script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-9VSEK22HM5"
-          strategy="lazyOnload"
-          nonce={nonce}
-        />
-        <Script id="google-analytics" strategy="lazyOnload" nonce={nonce}>
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-9VSEK22HM5');
-          `}
         </Script>
       </head>
       <body

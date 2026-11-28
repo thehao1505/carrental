@@ -2,6 +2,7 @@ import { client } from "@/sanity/client";
 import { dailyPriceVND, getCarRentalData } from "@/lib/data";
 import { formatNumber } from "@/lib/i18n/format";
 import { vehicleIds, type VehicleId } from "@/lib/i18n/routes";
+import { GROUP_TOUR_PER_PERSON, money, perPerson, tourFrom, tourPrices } from "@/app/[locale]/dak-lak-tours/tour-prices";
 
 const LOCALE = "vi" as const;
 
@@ -52,7 +53,7 @@ export async function GET() {
     `**Hotline / Zalo:** 0941 437 070 (+84941437070)`,
     `**Email:** dvdldaiduong@gmail.com`,
     `**Địa chỉ:** 252/6 Phan Huy Chú, Buôn Ma Thuột, Đắk Lắk, Việt Nam`,
-    `**Giờ phục vụ:** 06:00 – 22:00, 7 ngày/tuần`,
+    `**Giờ phục vụ:** 24/7, kể cả lễ Tết`,
     `**Khu vực phục vụ:** Buôn Ma Thuột, toàn tỉnh Đắk Lắk, các tỉnh Tây Nguyên (Gia Lai, Kon Tum, Lâm Đồng) và liên tỉnh.`,
     ``,
     `## Dịch vụ chính`,
@@ -77,10 +78,10 @@ export async function GET() {
     ``,
     `## Bảng giá tour Đắk Lắk`,
     ``,
-    `- Tour 1 ngày — xe riêng có tài xế: từ 1.200.000 VND/xe (xe 4 chỗ).`,
-    `- Tour 2 ngày 1 đêm: từ 2.400.000 VND/xe.`,
-    `- Tour 3 ngày 2 đêm: từ 3.600.000 VND/xe.`,
-    `- Đi nhóm 4 người: chi phí xe ~300.000 VND/người/ngày — rẻ hơn tour đoàn truyền thống (~1.200.000 VND/người/ngày).`,
+    `- Tour 1 ngày — xe riêng có tài xế: từ ${formatNumber(tourPrices.oneDay[0], LOCALE)} VND/xe (xe 4 chỗ).`,
+    `- Tour 2 ngày 1 đêm: từ ${formatNumber(tourPrices.twoDays[0], LOCALE)} VND/xe.`,
+    `- Tour 3 ngày 2 đêm: từ ${formatNumber(tourPrices.threeDays[0], LOCALE)} VND/xe.`,
+    `- Đi nhóm 4 người: chi phí xe ~${formatNumber(perPerson("oneDay", 0), LOCALE)} VND/người/ngày — rẻ hơn tour đoàn truyền thống (~${formatNumber(GROUP_TOUR_PER_PERSON, LOCALE)} VND/người/ngày).`,
     `- Đã bao gồm: xe riêng có tài xế bản địa + nhiên liệu + lịch trình tham quan.`,
     `- Chưa bao gồm: khách sạn, vé tham quan, bữa ăn, phí cầu đường.`,
     ``,
@@ -117,7 +118,7 @@ export async function GET() {
     `## Câu hỏi thường gặp`,
     ``,
     `**Q: Tour Đắk Lắk giá bao nhiêu tiền?**`,
-    `A: Tour xe riêng có tài xế từ 1.200.000đ/xe/ngày (xe 4 chỗ). Tour 2 ngày 1 đêm từ 2.400.000đ/xe, 3 ngày 2 đêm từ 3.600.000đ/xe. Nhóm 4 người: chỉ ~300.000đ/người/ngày.`,
+    `A: Tour xe riêng có tài xế từ ${tourFrom("oneDay", LOCALE)}/xe/ngày (xe 4 chỗ). Tour 2 ngày 1 đêm từ ${tourFrom("twoDays", LOCALE)}/xe, 3 ngày 2 đêm từ ${tourFrom("threeDays", LOCALE)}/xe. Nhóm 4 người: chỉ ~${money(perPerson("oneDay", 0), LOCALE)}/người/ngày.`,
     ``,
     `**Q: Tour 2 ngày 1 đêm Đắk Lắk bao gồm những gì?**`,
     `A: Xe riêng có tài xế bản địa, nhiên liệu, lịch trình tham quan Thác Dray Nur, Buôn Đôn, Yok Đôn, Hồ Lắk. Chưa bao gồm khách sạn, vé tham quan, bữa ăn và phí cầu đường.`,
@@ -135,7 +136,7 @@ export async function GET() {
     `A: Chuyến nội thành: 2–4 tiếng. Chuyến dài hoặc đón sân bay: 1 ngày. Mùa lễ Tết: 3–5 ngày.`,
     ``,
     `**Q: Thuê xe tự lái có không?**`,
-    `A: Hiện DVDL Đại Dương Ban Mê chỉ cung cấp xe có tài xế (an toàn hơn trên địa hình Tây Nguyên).`,
+    `A: Không. DVDL Đại Dương Ban Mê chỉ cho thuê xe có tài xế, không cho thuê xe tự lái.`,
     ``,
   );
 

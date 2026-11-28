@@ -1,6 +1,7 @@
 import { client } from "@/sanity/client";
 import { getCarRentalData } from "@/lib/data";
 import { carRentalUrl, siteUrl, url } from "@/lib/i18n/routes";
+import { tourFrom } from "@/app/[locale]/dak-lak-tours/tour-prices";
 
 const LOCALE = "vi" as const;
 
@@ -34,8 +35,9 @@ export async function GET() {
     `- [Bảng giá](${url("pricing", LOCALE)}): Bảng giá thuê xe 2026 – sân bay, tour nội tỉnh và liên tỉnh`,
     `- [Dịch vụ thuê xe](${url("carRental", LOCALE)}): Danh sách các dòng xe cho thuê`,
     `- [Thuê xe du lịch Đắk Lắk](${url("carRentalTravel", LOCALE)}): Landing page dịch vụ thuê xe du lịch Đắk Lắk`,
+    `- [Thuê xe du lịch Tây Nguyên](${url("carRentalHighlands", LOCALE)}): Tuyến liên tỉnh từ Buôn Ma Thuột đi Pleiku, Măng Đen, Đà Lạt, Nha Trang, Quy Nhơn, Tuy Hòa, TP.HCM và lịch trình 3–4 ngày, có giá theo tuyến`,
     `- [Thuê xe doanh nghiệp](${url("carRentalCorporate", LOCALE)}): Hợp đồng theo tháng/quý/năm, xuất hóa đơn VAT 10%, đưa đón nhân viên, hội nghị`,
-    `- [Tour Đắk Lắk](${url("tours", LOCALE)}): Tour du lịch Đắk Lắk xe riêng có tài xế – 3 gói lịch trình từ 1.200.000đ/xe`,
+    `- [Tour Đắk Lắk](${url("tours", LOCALE)}): Tour du lịch Đắk Lắk xe riêng có tài xế – 3 gói lịch trình từ ${tourFrom("oneDay", LOCALE)}/xe`,
     `- [Giới thiệu](${url("about", LOCALE)}): Thông tin về công ty DVDL Đại Dương Ban Mê`,
     `- [Liên hệ](${url("contact", LOCALE)}): Thông tin liên hệ và đặt xe`,
     ``,

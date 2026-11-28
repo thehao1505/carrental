@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ChangeEvent, Fragment, FormEvent, useState } from "react";
 import LazyMapEmbed from "@/features/lazy-map-embed";
 import type { Locale } from "@/lib/i18n/config";
@@ -45,7 +45,6 @@ type FooterProps = {
 };
 
 export default function Footer({ dict, locale }: FooterProps) {
-  const router = useRouter();
   const { footer } = dict;
   const [formData, setFormData] = useState<ContactFormData>({
     name: ANONYMOUS_NAME,
@@ -177,12 +176,15 @@ export default function Footer({ dict, locale }: FooterProps) {
             <h4 className="font-semibold mb-4">{column.title}</h4>
             <ul className="space-y-2 text-moss-100">
               {column.links.map((link) => (
-                <li
-                  key={link.href}
-                  onClick={() => router.push(link.href)}
-                  className="transition-all duration-300 cursor-pointer hover:text-lemon-500 hover:underline"
-                >
-                  {link.label}
+                <li key={link.href}>
+                  {/* A real <a>, not a click handler: crawlers only follow
+                      hrefs, and these are the site-wide service links. */}
+                  <Link
+                    href={link.href}
+                    className="transition-all duration-300 hover:text-lemon-500 hover:underline"
+                  >
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>

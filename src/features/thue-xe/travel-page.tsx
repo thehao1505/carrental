@@ -11,6 +11,8 @@ import Link from "next/link";
  */
 export type TravelContent = {
   hero: {
+    /** Hero background; defaults to the 7-seat car photo. */
+    image?: string;
     imageAlt: string;
     h1: string;
     subtitleHtml: string;
@@ -33,6 +35,8 @@ export type TravelContent = {
     h2: string;
     kmTable: TableBlock;
     routeTable: TableBlock;
+    /** Further tables after the two above, in order. */
+    extraTables?: TableBlock[];
     cta: { h3: string; body: string; button: string };
   };
   whyUs: { h2: string; items: { title: string; desc: string }[] };
@@ -53,7 +57,7 @@ export type TravelContent = {
   };
 };
 
-type TableBlock = {
+export type TableBlock = {
   h3: string;
   headers: string[];
   rows: string[][];
@@ -108,7 +112,7 @@ export function TravelPage({ content }: { content: TravelContent }) {
       {/* ── Hero ── */}
       <section className="relative h-[380px] w-full">
         <Image
-          src="/images/thue-xe-7-cho.webp"
+          src={content.hero.image ?? "/images/thue-xe-7-cho.webp"}
           alt={content.hero.imageAlt}
           fill
           className="object-cover"
@@ -217,6 +221,9 @@ export function TravelPage({ content }: { content: TravelContent }) {
 
         <PriceTable table={content.pricing.kmTable} />
         <PriceTable table={content.pricing.routeTable} />
+        {content.pricing.extraTables?.map((table) => (
+          <PriceTable key={table.h3} table={table} />
+        ))}
 
         <div className="bg-forest-500 rounded-2xl p-8 text-center text-white">
           <h3 className="text-xl font-bold mb-2">{content.pricing.cta.h3}</h3>

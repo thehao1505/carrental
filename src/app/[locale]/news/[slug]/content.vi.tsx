@@ -15,6 +15,10 @@ import Image from "next/image";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { generateBreadcrumb } from "@/lib/schema";
+import { relatedServices } from "./related-services";
+
+/** Byline for every post until Sanity carries a per-post author. */
+const AUTHOR_NAME = "Luke Nguyễn";
 
 const POST_QUERY = `*[_type == "post" && slug.current == $slug][0]{
   _id, title, slug, publishedAt, _updatedAt, image, excerpt, body,
@@ -137,6 +141,17 @@ export default async function Content({
         .url()
     : null;
 
+  // Shown only when the post was edited on a later day than it went out, so
+  // the line means something when it appears.
+  const publishedDay = post.publishedAt
+    ? new Date(post.publishedAt).toLocaleDateString("vi-VN")
+    : null;
+  const updatedDay = post._updatedAt
+    ? new Date(post._updatedAt).toLocaleDateString("vi-VN")
+    : null;
+  const updatedLabel =
+    updatedDay && updatedDay !== publishedDay ? updatedDay : null;
+
   // JSON-LD Article schema
   const articleSchema = {
     "@context": "https://schema.org",
@@ -149,10 +164,10 @@ export default async function Content({
     datePublished: post.publishedAt,
     dateModified: post._updatedAt || post.publishedAt,
     author: {
-      "@type": "Organization",
-      "@id": `${siteUrl}/#business`,
-      name: "DVDL Đại Dương Ban Mê",
+      "@type": "Person",
+      name: AUTHOR_NAME,
       url: `${siteUrl}/gioi-thieu`,
+      worksFor: { "@id": `${siteUrl}/#business` },
     },
     publisher: {
       "@type": "Organization",
@@ -292,11 +307,17 @@ export default async function Content({
         {post.publishedAt && (
           <span>{new Date(post.publishedAt).toLocaleDateString("vi-VN")}</span>
         )}
+        {updatedLabel && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>Cập nhật: {updatedLabel}</span>
+          </>
+        )}
         <span aria-hidden="true">·</span>
         <span>
           Bài viết bởi:{" "}
           <Link href="/gioi-thieu" className="text-forest-600 hover:underline font-medium">
-            Đội ngũ DVDL Đại Dương Ban Mê
+            {AUTHOR_NAME}
           </Link>
         </span>
       </div>
@@ -318,6 +339,27 @@ export default async function Content({
           <PortableText value={post.body} components={portableTextComponents} />
         )}
       </article>
+
+      <section className="mt-10 border-t pt-8" aria-labelledby="related-services">
+        <h2 id="related-services" className="text-xl font-bold text-forest-600 mb-4">
+          Dịch vụ liên quan
+        </h2>
+        <ul className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {relatedServices(resolvedParams.slug, post.title).map((s) => (
+            <li key={s.href}>
+              <Link
+                href={s.href}
+                className="block h-full rounded-xl border border-forest-100 bg-forest-50 p-4 hover:border-forest-300 hover:bg-white transition"
+              >
+                <span className="block font-semibold text-forest-700">
+                  {s.label}
+                </span>
+                <span className="block text-sm text-gray-600 mt-1">{s.blurb}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="text-center mt-10">
         <h3 className="text-lg text-moss-500 mb-4">

@@ -78,6 +78,14 @@ const STATIC_ROUTES: Array<{
     fallback: "2026-06-08",
   },
   {
+    key: "carRentalHighlands",
+    files: [
+      "src/app/[locale]/car-rental/central-highlands",
+      "src/features/bang-gia/price-tables.ts",
+    ],
+    fallback: "2026-11-28",
+  },
+  {
     key: "carRentalCorporate",
     files: ["src/app/[locale]/car-rental/corporate"],
     fallback: "2026-06-15",

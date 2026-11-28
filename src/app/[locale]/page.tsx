@@ -77,7 +77,7 @@ export async function generateMetadata({
  */
 const businessSchema = {
   "@context": "https://schema.org",
-  "@type": ["RentalCarAgency", "TravelAgency"],
+  "@type": ["AutoRental", "TravelAgency"],
   "@id": `${siteUrl}/#business`,
   name: "DVDL Đại Dương Ban Mê",
   alternateName: "Đại Dương Ban Mê",
@@ -107,20 +107,22 @@ const businessSchema = {
         "Monday", "Tuesday", "Wednesday", "Thursday",
         "Friday", "Saturday", "Sunday",
       ],
-      opens: "06:00",
-      closes: "22:00",
+      // Bookings and dispatch run around the clock (owner, 2026-11-26).
+      opens: "00:00",
+      closes: "23:59",
     },
   ],
   priceRange: "$$",
   areaServed: [
     { "@type": "City", name: "Buôn Ma Thuột" },
     { "@type": "AdministrativeArea", name: "Đắk Lắk" },
+    { "@type": "AdministrativeArea", name: "Tây Nguyên" },
   ],
   sameAs: [
     "https://www.facebook.com/dvdldaiduong",
-    // TODO: replace with the canonical CID URL from the GBP dashboard,
-    // e.g. "https://www.google.com/maps?cid=XXXXXX"
-    "https://www.google.com/maps/search/DVDL+%C4%90%E1%BA%A1i+D%C6%B0%C6%A1ng+Ban+M%C3%AA/@12.64246,107.99786,17z",
+    // Google Business Profile, by CID (0x764224a5c2a39efe in the Maps embed).
+    "https://www.google.com/maps?cid=8521413739292106494",
+    "https://zalo.me/0941437070",
   ],
   foundingDate: "2018",
 };

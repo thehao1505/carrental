@@ -8,20 +8,22 @@
 
 import { path, type Locale } from "@/lib/i18n";
 import type { ToursContent } from "@/features/tour-dak-lak/tours-page";
+import { GROUP_TOUR_PER_PERSON, groupSaving, money, perPerson, tourPrices } from "./tour-prices";
+import { priceVaries } from "@/lib/data/price-note";
 
 export const toursContent: Record<Locale, ToursContent> = {
   vi: {
     anchors: { itineraries: "lich-trinh", booking: "dat-tour" },
     hero: {
       imageAlt: "Tour Đắk Lắk xe riêng có tài xế – khám phá Tây Nguyên",
-      badge: "Từ 1.200.000đ/xe · Tài xế bản địa · Đặt ngay hôm nay",
+      badge: `Từ ${money(tourPrices.oneDay[0], "vi")}/xe · Tài xế bản địa · Đặt ngay hôm nay`,
       h1: "Tour Đắk Lắk 2-3 Ngày: Khám Phá Tây Nguyên Với Xe Riêng Có Tài Xế",
       subtitle: "Lịch trình riêng tư · Không chờ tour đoàn · Tùy chỉnh tự do 100%",
       bookCta: "Đặt Tour Ngay",
       itineraryCta: "Xem lịch trình",
     },
-    tldr: { label: "Tóm tắt", body: "Tour Đắk Lắk xe riêng có tài xế bản địa, giá từ 1.200.000đ/xe/ngày, với 3 gói linh hoạt: văn hóa 1 ngày, phiêu lưu 2N1Đ, toàn diện 3N2Đ. Hành trình tùy chỉnh tự do qua Buôn Đôn, Hồ Lắk, Yok Đôn, Dray Nur – không phụ thu ẩn, phục vụ 24/7 tại Buôn Ma Thuột." },
-    priceAnswer: { label: "Tour Đắk Lắk giá bao nhiêu?", bodyHtml: "Xe riêng 4 chỗ (1–4 người): từ <strong class=\"text-forest-600\">1.200.000đ/xe/ngày</strong> → <strong>~300.000đ/người</strong> nếu đi nhóm 4. Xe 7 chỗ từ <strong class=\"text-forest-600\">1.500.000đ/xe/ngày</strong>. Tour 2 ngày 1 đêm từ <strong>2.400.000đ/xe</strong>. Tour 3 ngày 2 đêm từ <strong>3.600.000đ/xe</strong>. Giá đã bao gồm tài xế và nhiên liệu." },
+    tldr: { label: "Tóm tắt", body: `Tour Đắk Lắk xe riêng có tài xế bản địa, giá từ ${money(tourPrices.oneDay[0], "vi")}/xe/ngày, với 3 gói linh hoạt: văn hóa 1 ngày, phiêu lưu 2N1Đ, toàn diện 3N2Đ. Hành trình tùy chỉnh tự do qua Buôn Đôn, Hồ Lắk, Yok Đôn, Dray Nur – không phụ thu ẩn, phục vụ 24/7 tại Buôn Ma Thuột.` },
+    priceAnswer: { label: "Tour Đắk Lắk giá bao nhiêu?", bodyHtml: `Xe riêng 4 chỗ (1–4 người): từ <strong class=\"text-forest-600\">${money(tourPrices.oneDay[0], "vi")}/xe/ngày</strong> → <strong>~${money(perPerson("oneDay", 0), "vi")}/người</strong> nếu đi nhóm 4. Xe 7 chỗ từ <strong class=\"text-forest-600\">${money(tourPrices.oneDay[1], "vi")}/xe/ngày</strong>. Tour 2 ngày 1 đêm từ <strong>${money(tourPrices.twoDays[0], "vi")}/xe</strong>. Tour 3 ngày 2 đêm từ <strong>${money(tourPrices.threeDays[0], "vi")}/xe</strong>. Giá đã bao gồm tài xế và nhiên liệu.` },
     intro: {
       h2: "Tour Đắk Lắk Xe Riêng – Trải Nghiệm Tây Nguyên Theo Cách Của Bạn",
       paragraphsHtml: [
@@ -43,7 +45,7 @@ export const toursContent: Record<Locale, ToursContent> = {
         { title: "Linh hoạt 100% lịch trình", desc: "Tour đoàn có lịch cố định – bạn phải đi theo. Xe riêng: bạn dậy muộn, ăn sáng lâu hay muốn dừng thêm chỗ nào đó đều được. Không ai phải chờ ai." },
         { title: "Riêng tư, thoải mái", desc: "Chỉ có gia đình hoặc nhóm bạn của bạn trên xe. Không chia sẻ không gian với người lạ, không nghe hướng dẫn viên nói liên tục vào loa." },
         { title: "Tài xế kiêm hướng dẫn viên bản địa", desc: "Tài xế của DVDL là người Đắk Lắk, biết rõ từng góc phố, quán ngon và đường tắt. Họ tư vấn thực tế hơn bất kỳ sách hướng dẫn du lịch nào." },
-        { title: "Rẻ hơn cho nhóm từ 4 người", desc: "Tour đoàn tính giá từ 1.200.000đ/người/ngày. Xe riêng 4 chỗ chỉ 1.200.000đ/xe – đi 4 người thì mỗi người chỉ 300.000đ, tiết kiệm 75%." },
+        { title: "Rẻ hơn cho nhóm từ 4 người", desc: `Tour đoàn tính giá từ ${money(GROUP_TOUR_PER_PERSON, "vi")}/người/ngày. Xe riêng 4 chỗ chỉ ${money(tourPrices.oneDay[0], "vi")}/xe – đi 4 người thì mỗi người chỉ ${money(perPerson("oneDay", 0), "vi")}, tiết kiệm ${groupSaving}%.` },
         { title: "Không phát sinh chi phí ẩn", desc: "Tour đoàn thường ghé cửa hàng đối tác bắt buộc. Xe riêng: bạn mua sắm ở đâu là quyết định của bạn. Giá báo là giá trọn gói xe + tài xế + xăng." },
       ],
     },
@@ -56,7 +58,7 @@ export const toursContent: Record<Locale, ToursContent> = {
           tag: "Phổ biến",
           title: "Tour 1 Ngày – Văn Hóa Buôn Ma Thuột",
           highlight: "Cà phê · Lịch sử · Thác nước",
-          priceFrom: "Từ 1.200.000đ/xe",
+          priceFrom: `Từ ${money(tourPrices.oneDay[0], "vi")}/xe`,
           schedule: [
             { time: "07:30", label: "Khởi hành", desc: "Đón khách tại khách sạn hoặc sân bay Buôn Ma Thuột" },
             { time: "08:00", label: "Bảo Tàng Đắk Lắk", desc: "Khám phá di sản văn hóa Ê-đê, M'nông và lịch sử Tây Nguyên" },
@@ -72,7 +74,7 @@ export const toursContent: Record<Locale, ToursContent> = {
           tag: "Được chọn nhiều",
           title: "Tour 2 Ngày 1 Đêm – Phiêu Lưu Tây Nguyên",
           highlight: "Buôn Đôn · Voi · Rừng Quốc Gia",
-          priceFrom: "Từ 2.400.000đ/xe",
+          priceFrom: `Từ ${money(tourPrices.twoDays[0], "vi")}/xe`,
           schedule: [
             { time: "Ngày 1", label: "Thác Dray Nur → Dray Sáp → Buôn Đôn", desc: "Tham quan hai thác nước nổi tiếng, chiều đến Buôn Đôn – làng dân tộc M'nông và Ê-đê cùng khu vui chơi cưỡi voi" },
             { time: "Tối ngày 1", label: "Nghỉ đêm tại Buôn Đôn hoặc BMT", desc: "Thưởng thức ẩm thực đêm, giao lưu văn hóa (tự sắp xếp)" },
@@ -86,7 +88,7 @@ export const toursContent: Record<Locale, ToursContent> = {
           tag: "Trọn vẹn nhất",
           title: "Tour 3 Ngày 2 Đêm – Khám Phá Tây Nguyên Toàn Diện",
           highlight: "Toàn Đắk Lắk · Cà Phê · Voi · Hồ Lắk",
-          priceFrom: "Từ 3.600.000đ/xe",
+          priceFrom: `Từ ${money(tourPrices.threeDays[0], "vi")}/xe`,
           schedule: [
             { time: "Ngày 1", label: "City Tour Buôn Ma Thuột", desc: "Bảo tàng Đắk Lắk, Làng Cà Phê Trung Nguyên, Thác Dray Nur, chợ đêm Buôn Ma Thuột" },
             { time: "Ngày 2", label: "Buôn Đôn & Yok Đôn", desc: "Vườn Quốc Gia Yok Đôn, cưỡi voi Buôn Đôn, làng dân tộc M'nông, Thác Dray Sáp" },
@@ -107,11 +109,11 @@ export const toursContent: Record<Locale, ToursContent> = {
         { label: "Xe 16 chỗ", sub: "(1–16 người)" },
       ],
       rows: [
-        { duration: "Tour 1 ngày", cells: [{ total: "1.200.000đ", perPerson: "~300.000đ/người" }, { total: "1.500.000đ", perPerson: "~215.000đ/người" }, { total: "2.200.000đ", perPerson: "~138.000đ/người" }] },
-        { duration: "Tour 2 ngày 1 đêm", cells: [{ total: "2.400.000đ", perPerson: "~600.000đ/người" }, { total: "3.000.000đ", perPerson: "~430.000đ/người" }, { total: "4.400.000đ", perPerson: "~275.000đ/người" }] },
-        { duration: "Tour 3 ngày 2 đêm", cells: [{ total: "3.600.000đ", perPerson: "~900.000đ/người" }, { total: "4.500.000đ", perPerson: "~643.000đ/người" }, { total: "6.600.000đ", perPerson: "~413.000đ/người" }] },
+        { duration: "Tour 1 ngày", cells: [{ total: `${money(tourPrices.oneDay[0], "vi")}`, perPerson: `~${money(perPerson("oneDay", 0), "vi")}/người` }, { total: `${money(tourPrices.oneDay[1], "vi")}`, perPerson: `~${money(perPerson("oneDay", 1), "vi")}/người` }, { total: `${money(tourPrices.oneDay[2], "vi")}`, perPerson: `~${money(perPerson("oneDay", 2), "vi")}/người` }] },
+        { duration: "Tour 2 ngày 1 đêm", cells: [{ total: `${money(tourPrices.twoDays[0], "vi")}`, perPerson: `~${money(perPerson("twoDays", 0), "vi")}/người` }, { total: `${money(tourPrices.twoDays[1], "vi")}`, perPerson: `~${money(perPerson("twoDays", 1), "vi")}/người` }, { total: `${money(tourPrices.twoDays[2], "vi")}`, perPerson: `~${money(perPerson("twoDays", 2), "vi")}/người` }] },
+        { duration: "Tour 3 ngày 2 đêm", cells: [{ total: `${money(tourPrices.threeDays[0], "vi")}`, perPerson: `~${money(perPerson("threeDays", 0), "vi")}/người` }, { total: `${money(tourPrices.threeDays[1], "vi")}`, perPerson: `~${money(perPerson("threeDays", 1), "vi")}/người` }, { total: `${money(tourPrices.threeDays[2], "vi")}`, perPerson: `~${money(perPerson("threeDays", 2), "vi")}/người` }] },
       ],
-      note: "* Giá xe trọn gói, đã bao gồm tài xế và nhiên liệu. Ước tính mỗi người dựa trên xe đầy chỗ. Chưa bao gồm khách sạn, vé tham quan, bữa ăn, phí cầu đường và VAT. Liên hệ để nhận báo giá chính xác.",
+      note: `* Giá xe trọn gói, đã bao gồm tài xế và nhiên liệu. Ước tính mỗi người dựa trên xe đầy chỗ. Chưa bao gồm khách sạn, vé tham quan, bữa ăn, phí cầu đường và VAT. Liên hệ để nhận báo giá chính xác. ${priceVaries.vi}`,
       cta: {
         h3: "Cần báo giá cho nhóm của bạn?",
         body: "Giá có thể điều chỉnh theo số lượng ngày, điểm đến và mùa cao điểm. Đặt ngay để được tư vấn lịch trình và báo giá miễn phí.",
@@ -122,7 +124,7 @@ export const toursContent: Record<Locale, ToursContent> = {
     faq: {
       h2: "Câu Hỏi Thường Gặp Về Tour Đắk Lắk",
       items: [
-        { q: "Tour Đắk Lắk giá bao nhiêu tiền?", a: "Tour Đắk Lắk xe riêng giá từ 1.200.000đ/xe/ngày (xe 4 chỗ). Đi nhóm 4 người chỉ 300.000đ/người/ngày – rẻ hơn nhiều so với tour đoàn thông thường (từ 1.200.000đ/người/ngày). Tour 2N1Đ từ 2.400.000đ/xe, tour 3N2Đ từ 3.600.000đ/xe." },
+        { q: "Tour Đắk Lắk giá bao nhiêu tiền?", a: `Tour Đắk Lắk xe riêng giá từ ${money(tourPrices.oneDay[0], "vi")}/xe/ngày (xe 4 chỗ). Đi nhóm 4 người chỉ ${money(perPerson("oneDay", 0), "vi")}/người/ngày – rẻ hơn nhiều so với tour đoàn thông thường (từ ${money(GROUP_TOUR_PER_PERSON, "vi")}/người/ngày). Tour 2N1Đ từ ${money(tourPrices.twoDays[0], "vi")}/xe, tour 3N2Đ từ ${money(tourPrices.threeDays[0], "vi")}/xe.` },
         { q: "Tour 2 ngày 1 đêm Đắk Lắk bao gồm những gì?", a: "Bao gồm: xe riêng, tài xế bản địa, nhiên liệu. Lịch trình: Thác Dray Nur, Dray Sáp, Buôn Đôn, Yok Đôn, Hồ Lắk. Chưa bao gồm: khách sạn, vé tham quan (ước tính 50.000–150.000đ/người), bữa ăn và phí cầu đường." },
         { q: "Đi tour Đắk Lắk mùa nào đẹp nhất?", a: "Mùa đẹp nhất: tháng 11 – tháng 4 (mùa khô), thời tiết mát, đường dễ đi. Tháng 3 có Lễ Hội Cà Phê Buôn Ma Thuột – đặt xe sớm 5–7 ngày. Tháng 12–3 thấy Đồi Cỏ Hồng M'Đrăk đẹp nhất." },
         { q: "Tour xe riêng có tài xế khác gì tour đoàn?", a: "Hoàn toàn khác: tự quyết giờ đi, điểm dừng và thời gian ở mỗi nơi. Không chờ người lạ, không bị cắt ngắn. Nhóm 4 người trở lên còn rẻ hơn tour đoàn, trải nghiệm tốt hơn nhiều lần." },
@@ -156,14 +158,14 @@ export const toursContent: Record<Locale, ToursContent> = {
     anchors: { itineraries: "itineraries", booking: "book-tour" },
     hero: {
       imageAlt: "Private Dak Lak tour with a driver - exploring the Central Highlands",
-      badge: "From 1,200,000₫ per vehicle · Local driver · Book today",
+      badge: `From ${money(tourPrices.oneDay[0], "en")} per vehicle · Local driver · Book today`,
       h1: "Dak Lak Tours, 2-3 Days: See the Central Highlands With Your Own Car and Driver",
       subtitle: "Your own itinerary · No group-tour waiting · 100% customisable",
       bookCta: "Book a tour",
       itineraryCta: "See the itineraries",
     },
-    tldr: { label: "In short", body: "Private Dak Lak tours with a local driver, from 1,200,000₫ per vehicle per day, in three flexible packages: one day of culture, two days and a night of adventure, or three days and two nights covering everything. Build your own route through Buon Don, Lak Lake, Yok Don and Dray Nur — no hidden extras, available 24/7 in Buon Ma Thuot." },
-    priceAnswer: { label: "How much is a Dak Lak tour?", bodyHtml: "A private 4-seat car (1–4 people): from <strong class=\"text-forest-600\">1,200,000₫ per vehicle per day</strong> → <strong>about 300,000₫ each</strong> for a group of four. A 7-seat car starts at <strong class=\"text-forest-600\">1,500,000₫ per vehicle per day</strong>. Two days and one night from <strong>2,400,000₫</strong>. Three days and two nights from <strong>3,600,000₫</strong>. Driver and fuel included." },
+    tldr: { label: "In short", body: `Private Dak Lak tours with a local driver, from ${money(tourPrices.oneDay[0], "en")} per vehicle per day, in three flexible packages: one day of culture, two days and a night of adventure, or three days and two nights covering everything. Build your own route through Buon Don, Lak Lake, Yok Don and Dray Nur — no hidden extras, available 24/7 in Buon Ma Thuot.` },
+    priceAnswer: { label: "How much is a Dak Lak tour?", bodyHtml: `A private 4-seat car (1–4 people): from <strong class=\"text-forest-600\">${money(tourPrices.oneDay[0], "en")} per vehicle per day</strong> → <strong>about ${money(perPerson("oneDay", 0), "en")} each</strong> for a group of four. A 7-seat car starts at <strong class=\"text-forest-600\">${money(tourPrices.oneDay[1], "en")} per vehicle per day</strong>. Two days and one night from <strong>${money(tourPrices.twoDays[0], "en")}</strong>. Three days and two nights from <strong>${money(tourPrices.threeDays[0], "en")}</strong>. Driver and fuel included.` },
     intro: {
       h2: "Private Dak Lak Tours – the Central Highlands on Your Terms",
       paragraphsHtml: [
@@ -185,7 +187,7 @@ export const toursContent: Record<Locale, ToursContent> = {
         { title: "The itinerary is entirely yours", desc: "A group tour runs to a fixed schedule and you follow it. With your own vehicle you can have a lie-in, linger over breakfast, or add a stop on a whim. Nobody waits on anybody." },
         { title: "Private and comfortable", desc: "Only your family or your friends are in the car. No sharing the space with strangers, no guide talking into a microphone the whole way." },
         { title: "A local driver who doubles as a guide", desc: "Our drivers come from Dak Lak and know every street corner, every good restaurant and every shortcut. Their advice beats any guidebook." },
-        { title: "Cheaper for groups of four or more", desc: "Group tours charge from 1,200,000₫ per person per day. A private 4-seat car is 1,200,000₫ for the whole vehicle — with four people that is 300,000₫ each, a saving of 75%." },
+        { title: "Cheaper for groups of four or more", desc: `Group tours charge from ${money(GROUP_TOUR_PER_PERSON, "en")} per person per day. A private 4-seat car is ${money(tourPrices.oneDay[0], "en")} for the whole vehicle — with four people that is ${money(perPerson("oneDay", 0), "en")} each, a saving of ${groupSaving}%.` },
         { title: "No hidden costs", desc: "Group tours usually make compulsory stops at partner shops. With a private car, where you shop is up to you. The quoted price is all-in: vehicle, driver and fuel." },
       ],
     },
@@ -198,7 +200,7 @@ export const toursContent: Record<Locale, ToursContent> = {
           tag: "Popular",
           title: "1-Day Tour – Buon Ma Thuot Culture",
           highlight: "Coffee · History · Waterfalls",
-          priceFrom: "From 1,200,000₫ per vehicle",
+          priceFrom: `From ${money(tourPrices.oneDay[0], "en")} per vehicle`,
           schedule: [
             { time: "07:30", label: "Departure", desc: "Pick-up at your hotel or at Buon Ma Thuot airport" },
             { time: "08:00", label: "Dak Lak Museum", desc: "Ede and M'nong cultural heritage and the history of the Central Highlands" },
@@ -214,7 +216,7 @@ export const toursContent: Record<Locale, ToursContent> = {
           tag: "Most booked",
           title: "2 Days 1 Night – Central Highlands Adventure",
           highlight: "Buon Don · Elephants · National park",
-          priceFrom: "From 2,400,000₫ per vehicle",
+          priceFrom: `From ${money(tourPrices.twoDays[0], "en")} per vehicle`,
           schedule: [
             { time: "Day 1", label: "Dray Nur → Dray Sap → Buon Don", desc: "Two well-known waterfalls in the morning, then Buon Don in the afternoon — an M'nong and Ede village with its elephant park" },
             { time: "Day 1, evening", label: "Overnight in Buon Don or BMT", desc: "Evening food and local culture (arranged by you)" },
@@ -228,7 +230,7 @@ export const toursContent: Record<Locale, ToursContent> = {
           tag: "Most complete",
           title: "3 Days 2 Nights – The Complete Central Highlands",
           highlight: "All of Dak Lak · Coffee · Elephants · Lak Lake",
-          priceFrom: "From 3,600,000₫ per vehicle",
+          priceFrom: `From ${money(tourPrices.threeDays[0], "en")} per vehicle`,
           schedule: [
             { time: "Day 1", label: "Buon Ma Thuot city tour", desc: "Dak Lak Museum, Trung Nguyen Coffee Village, Dray Nur Waterfall and the Buon Ma Thuot night market" },
             { time: "Day 2", label: "Buon Don & Yok Don", desc: "Yok Don National Park, the elephants at Buon Don, an M'nong village and Dray Sap Waterfall" },
@@ -249,11 +251,11 @@ export const toursContent: Record<Locale, ToursContent> = {
         { label: "16-seat van", sub: "(1–16 people)" },
       ],
       rows: [
-        { duration: "1-day tour", cells: [{ total: "1,200,000₫", perPerson: "~300,000₫ pp" }, { total: "1,500,000₫", perPerson: "~215,000₫ pp" }, { total: "2,200,000₫", perPerson: "~138,000₫ pp" }] },
-        { duration: "2 days 1 night", cells: [{ total: "2,400,000₫", perPerson: "~600,000₫ pp" }, { total: "3,000,000₫", perPerson: "~430,000₫ pp" }, { total: "4,400,000₫", perPerson: "~275,000₫ pp" }] },
-        { duration: "3 days 2 nights", cells: [{ total: "3,600,000₫", perPerson: "~900,000₫ pp" }, { total: "4,500,000₫", perPerson: "~643,000₫ pp" }, { total: "6,600,000₫", perPerson: "~413,000₫ pp" }] },
+        { duration: "1-day tour", cells: [{ total: `${money(tourPrices.oneDay[0], "en")}`, perPerson: `~${money(perPerson("oneDay", 0), "en")} pp` }, { total: `${money(tourPrices.oneDay[1], "en")}`, perPerson: `~${money(perPerson("oneDay", 1), "en")} pp` }, { total: `${money(tourPrices.oneDay[2], "en")}`, perPerson: `~${money(perPerson("oneDay", 2), "en")} pp` }] },
+        { duration: "2 days 1 night", cells: [{ total: `${money(tourPrices.twoDays[0], "en")}`, perPerson: `~${money(perPerson("twoDays", 0), "en")} pp` }, { total: `${money(tourPrices.twoDays[1], "en")}`, perPerson: `~${money(perPerson("twoDays", 1), "en")} pp` }, { total: `${money(tourPrices.twoDays[2], "en")}`, perPerson: `~${money(perPerson("twoDays", 2), "en")} pp` }] },
+        { duration: "3 days 2 nights", cells: [{ total: `${money(tourPrices.threeDays[0], "en")}`, perPerson: `~${money(perPerson("threeDays", 0), "en")} pp` }, { total: `${money(tourPrices.threeDays[1], "en")}`, perPerson: `~${money(perPerson("threeDays", 1), "en")} pp` }, { total: `${money(tourPrices.threeDays[2], "en")}`, perPerson: `~${money(perPerson("threeDays", 2), "en")} pp` }] },
       ],
-      note: "* All-in vehicle price, driver and fuel included. The per-person figure assumes the vehicle is full. Hotels, entrance tickets, meals, road tolls and VAT are not included. Contact us for an exact quote.",
+      note: `* All-in vehicle price, driver and fuel included. The per-person figure assumes the vehicle is full. Hotels, entrance tickets, meals, road tolls and VAT are not included. Contact us for an exact quote. ${priceVaries.en}`,
       cta: {
         h3: "Need a quote for your group?",
         body: "Prices shift with the number of days, the destinations and the season. Book now for free itinerary advice and a quote.",
@@ -264,7 +266,7 @@ export const toursContent: Record<Locale, ToursContent> = {
     faq: {
       h2: "Frequently Asked Questions About Dak Lak Tours",
       items: [
-        { q: "How much does a Dak Lak tour cost?", a: "A private Dak Lak tour starts at 1,200,000₫ per vehicle per day (4-seat car). For a group of four that is just 300,000₫ per person per day — far less than a typical group tour at around 1,200,000₫ per person per day. Two days and one night start at 2,400,000₫ per vehicle, three days and two nights at 3,600,000₫." },
+        { q: "How much does a Dak Lak tour cost?", a: `A private Dak Lak tour starts at ${money(tourPrices.oneDay[0], "en")} per vehicle per day (4-seat car). For a group of four that is just ${money(perPerson("oneDay", 0), "en")} per person per day — far less than a typical group tour at around ${money(GROUP_TOUR_PER_PERSON, "en")} per person per day. Two days and one night start at ${money(tourPrices.twoDays[0], "en")} per vehicle, three days and two nights at ${money(tourPrices.threeDays[0], "en")}.` },
         { q: "What does the 2 day 1 night Dak Lak tour include?", a: "A private vehicle, a local driver and fuel. The itinerary covers Dray Nur, Dray Sap, Buon Don, Yok Don and Lak Lake. It excludes hotels, entrance tickets (roughly 50,000-150,000₫ per person), meals and road tolls." },
         { q: "When is the best time of year for a Dak Lak tour?", a: "November to April, the dry season — cool weather and easy roads. March brings the Buon Ma Thuot Coffee Festival, so book 5-7 days ahead. December to March is when the M'Drak Pink Grass Hills look their best." },
         { q: "How is a private tour different from a group tour?", a: "Completely: you decide when to leave, where to stop and how long to stay. No waiting for strangers, nothing cut short. From four people up it also costs less than a group tour, and the experience is far better." },

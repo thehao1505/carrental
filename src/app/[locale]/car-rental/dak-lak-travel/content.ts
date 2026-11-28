@@ -5,14 +5,28 @@
 // reaches this page automatically; the outbound reference links are real
 // third-party URLs and stay written out.
 
-import { path, type Locale } from "@/lib/i18n";
+import { formatNumber, path, type Locale } from "@/lib/i18n";
 import type { TravelContent } from "@/features/thue-xe/travel-page";
+import { bangGia, type Triple } from "@/features/bang-gia/prices";
+import { priceVaries } from "@/lib/data/price-note";
+
+// Every price on this page is read from /bang-gia (owner's rule, 2026-11-28).
+const vnd = (n: number, locale: Locale) =>
+  locale === "vi" ? `${formatNumber(n, locale)}đ` : `${formatNumber(n, locale)}₫`;
+const row = (t: Triple, locale: Locale) => t.map((n) => vnd(n, locale));
+const km = (rate: Triple, c: 0 | 1 | 2, locale: Locale) => `${vnd(rate[c], locale)}/km`;
+const kmRow = (label: string, c: 0 | 1 | 2, locale: Locale) => {
+  const { upTo50, upTo100, over100 } = bangGia.perKm.oneWay;
+  return [label, km(upTo50, c, locale), km(upTo100, c, locale), km(over100, c, locale)];
+};
+const { airport, routes, perKm, coach } = bangGia;
+const coachKm = (k: 0 | 1, locale: Locale) => `${vnd(coach.perKm[k], locale)}/km`;
 
 export const travelContent: Record<Locale, TravelContent> = {
   vi: {
     hero: {
       imageAlt: "Thuê xe du lịch Đắk Lắk – DVDL Đại Dương Ban Mê",
-      h1: "Thuê Xe Du Lịch Đắk Lắk – Xe 4–45 Chỗ Có Tài Xế",
+      h1: "Thuê Xe Du Lịch Đắk Lắk – Đi Buôn Đôn, Hồ Lắk, Dray Nur Có Tài Xế",
       subtitleHtml: "Xe đời mới, tài xế chuyên nghiệp, giá từ<!-- --> <strong class=\"text-lemon-400\">13.000đ/km</strong>. Phục vụ tham quan và liên tỉnh 24/7.",
       callCta: "Gọi ngay: 0941.437.070",
       quoteCta: "Nhận báo giá",
@@ -51,28 +65,26 @@ export const travelContent: Record<Locale, TravelContent> = {
         h3: "Giá thuê xe theo số km (có tài xế)",
         headers: ["Loại xe", "0–50km", "50–100km", "Trên 100km"],
         rows: [
-          ["Xe 4 chỗ", "13.000đ/km", "12.000đ/km", "11.000đ/km"],
-          ["Xe 7 chỗ", "15.000đ/km", "13.000đ/km", "12.000đ/km"],
-          ["Xe 16 chỗ", "20.000đ/km", "18.000đ/km", "15.000đ/km"],
-          ["Xe 29 chỗ", "25.000đ/km", "22.000đ/km", "18.000đ/km"],
-          ["Xe 45 chỗ", "30.000đ/km", "26.000đ/km", "22.000đ/km"],
+          kmRow("Xe 4 chỗ", 0, "vi"),
+          kmRow("Xe 7 chỗ", 1, "vi"),
+          kmRow("Xe 16 chỗ", 2, "vi"),
         ],
-        note: "* Giá đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường, bến bãi và VAT.",
+        note: `* Giá 1 chiều, đã bao gồm tài xế và nhiên liệu; đi khứ hồi rẻ hơn, xem bảng giá. Xe 29 chỗ ${coachKm(0, "vi")}, xe 45 chỗ ${coachKm(1, "vi")} nội thành; đi tỉnh báo giá theo hành trình. Chưa bao gồm phí cầu đường, bến bãi và VAT. ${priceVaries.vi}`,
       },
       routeTable: {
         h3: "Giá thuê xe theo tuyến lộ trình từ Buôn Ma Thuột",
         headers: ["Tuyến đường", "Km", "Xe 4 chỗ", "Xe 7 chỗ", "Xe 16 chỗ"],
         rows: [
-          ["Buôn Ma Thuột – Buôn Đôn", "35km", "450.000đ", "500.000đ", "700.000đ"],
-          ["Buôn Ma Thuột – Hồ Lắk", "55km", "660.000đ", "720.000đ", "930.000đ"],
-          ["Buôn Ma Thuột – Eakar", "54km", "650.000đ", "700.000đ", "900.000đ"],
-          ["Buôn Ma Thuột – M'Đrăk", "90km", "1.000.000đ", "1.100.000đ", "1.400.000đ"],
-          ["Buôn Ma Thuột – Pleiku (Gia Lai)", "185km", "1.900.000đ", "2.200.000đ", "2.800.000đ"],
-          ["Buôn Ma Thuột – Đà Lạt", "250km", "2.600.000đ", "3.000.000đ", "3.800.000đ"],
-          ["Buôn Ma Thuột – Nha Trang", "210km", "2.200.000đ", "2.500.000đ", "3.200.000đ"],
-          ["Buôn Ma Thuột – Đắk Nông", "130km", "1.400.000đ", "1.600.000đ", "2.000.000đ"],
+          ["Buôn Ma Thuột – Buôn Đôn (đi về, ~5 tiếng)", "70km", ...row(routes.buonDonReturn, "vi")],
+          ["Buôn Ma Thuột – Núi Đá Voi – Hồ Lắk (đi về, ~5 tiếng)", "110km", ...row(routes.lakReturn, "vi")],
+          ["Buôn Ma Thuột – Eakar", "54km", ...row(airport.eakar, "vi")],
+          ["Buôn Ma Thuột – M'Đrăk", "90km", ...row(airport.mdrak, "vi")],
+          ["Buôn Ma Thuột – Pleiku (Gia Lai)", "180km", ...row(routes.pleiku, "vi")],
+          ["Buôn Ma Thuột – Đà Lạt", "195km", ...row(routes.daLat, "vi")],
+          ["Buôn Ma Thuột – Nha Trang", "190km", ...row(routes.nhaTrang, "vi")],
+          ["Buôn Ma Thuột – Gia Nghĩa (Lâm Đồng, trước là Đắk Nông)", "125km", ...row(routes.giaNghia, "vi")],
         ],
-        note: "* Giá 1 chiều, đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường và VAT. Liên hệ để báo giá khứ hồi.",
+        note: `* Buôn Đôn và Hồ Lắk là giá đi về trong ngày, các tuyến còn lại giá 1 chiều. Đã bao gồm tài xế và nhiên liệu. Chưa bao gồm phí cầu đường và VAT. Liên hệ để báo giá khứ hồi. ${priceVaries.vi}`,
       },
       cta: {
         h3: "Cần báo giá chính xác cho hành trình của bạn?",
@@ -94,10 +106,10 @@ export const travelContent: Record<Locale, TravelContent> = {
     faq: {
       h2: "Câu Hỏi Thường Gặp Về Thuê Xe Du Lịch Đắk Lắk",
       items: [
-        { q: "Thuê xe du lịch Đắk Lắk giá bao nhiêu?", a: "Giá thuê xe dao động từ 13.000đ/km (xe 4 chỗ) đến 30.000đ/km (xe 45 chỗ). Tuyến cố định như Sân bay – TP từ 200.000đ. Giá đã bao gồm tài xế và xăng dầu." },
+        { q: "Thuê xe du lịch Đắk Lắk giá bao nhiêu?", a: `Tính theo km, xe 4–16 chỗ từ ${km(perKm.return.over100, 0, "vi")} (khứ hồi, trên 100km) đến ${km(perKm.oneWay.upTo50, 2, "vi")} (xe 16 chỗ, 1 chiều dưới 50km); xe 29 và 45 chỗ ${vnd(coach.perKm[0], "vi")}–${coachKm(1, "vi")} nội thành. Đón sân bay về trung tâm từ ${vnd(airport.city[0], "vi")}. Giá đã bao gồm tài xế và xăng dầu.` },
         { q: "Có cần đặt xe trước không?", a: "Nên đặt trước 1–2 ngày. Mùa lễ hội cà phê (tháng 3) và dịp Tết cần đặt trước 5–7 ngày. Đoàn xe lớn từ 29 chỗ nên đặt trước ít nhất 3 ngày." },
-        { q: "DVDL Đại Dương Ban Mê có cho thuê xe tự lái không?", a: "Chúng tôi chủ yếu cung cấp dịch vụ thuê xe có tài xế để đảm bảo an toàn. Liên hệ hotline 0941.437.070 để được tư vấn thêm." },
-        { q: "Có thể đặt xe đi Đà Lạt, Nha Trang từ Đắk Lắk không?", a: "Có. Chúng tôi phục vụ tất cả tuyến liên tỉnh: Đà Lạt (~250km), Nha Trang (~210km), Pleiku (~185km), Quy Nhơn (~300km) và nhiều tỉnh thành khác." },
+        { q: "DVDL Đại Dương Ban Mê có cho thuê xe tự lái không?", a: "Không. Chúng tôi chỉ cho thuê xe có tài xế, tài xế là người địa phương rành đường Tây Nguyên. Gọi hotline 0941.437.070 để chọn xe phù hợp." },
+        { q: "Có thể đặt xe đi Đà Lạt, Nha Trang từ Đắk Lắk không?", a: "Có. Chúng tôi phục vụ tất cả tuyến liên tỉnh: Đà Lạt (~195km), Nha Trang (~190km), Pleiku (~180km), Quy Nhơn (~265km) và nhiều tỉnh thành khác." },
         { q: "Giá thuê xe bao gồm những gì?", a: "Giá đã bao gồm tài xế chuyên nghiệp và nhiên liệu. Chưa gồm phí cầu đường, phí bến bãi và VAT. Không có phát sinh chi phí ẩn." },
         { q: "Xe có bảo hiểm không?", a: "Tất cả xe đều có bảo hiểm dân sự bắt buộc và bảo hiểm thân xe. Khách hàng được đảm bảo an toàn tối đa trong suốt hành trình." },
       ],
@@ -119,6 +131,7 @@ export const travelContent: Record<Locale, TravelContent> = {
       quoteButton: "Gửi yêu cầu đặt xe",
       quoteHref: path("contact", "vi")!,
       links: [
+        { href: path("carRentalHighlands", "vi")!, text: "Thuê xe du lịch Tây Nguyên" },
         { href: path("carRental", "vi")!, text: "Xem tất cả dịch vụ thuê xe" },
         { href: path("pricing", "vi")!, text: "Bảng giá chi tiết" },
         { href: path("about", "vi")!, text: "Về DVDL Đại Dương Ban Mê" },
@@ -167,28 +180,26 @@ export const travelContent: Record<Locale, TravelContent> = {
         h3: "Rates per kilometre (driver included)",
         headers: ["Vehicle", "0–50km", "50–100km", "Over 100km"],
         rows: [
-          ["4-seat car", "13,000₫/km", "12,000₫/km", "11,000₫/km"],
-          ["7-seat car", "15,000₫/km", "13,000₫/km", "12,000₫/km"],
-          ["16-seat van", "20,000₫/km", "18,000₫/km", "15,000₫/km"],
-          ["29-seat coach", "25,000₫/km", "22,000₫/km", "18,000₫/km"],
-          ["45-seat coach", "30,000₫/km", "26,000₫/km", "22,000₫/km"],
+          kmRow("4-seat car", 0, "en"),
+          kmRow("7-seat car", 1, "en"),
+          kmRow("16-seat van", 2, "en"),
         ],
-        note: "* Driver and fuel included. Road tolls, parking fees and VAT are not included.",
+        note: `* One-way rates, driver and fuel included; return trips are cheaper, see the price list. 29-seat coach ${coachKm(0, "en")}, 45-seat coach ${coachKm(1, "en")} within the city; out-of-province trips are quoted per itinerary. Road tolls, parking fees and VAT are not included. ${priceVaries.en}`,
       },
       routeTable: {
         h3: "Fixed prices by route from Buon Ma Thuot",
         headers: ["Route", "Km", "4-seat", "7-seat", "16-seat"],
         rows: [
-          ["Buon Ma Thuot – Buon Don", "35km", "450,000₫", "500,000₫", "700,000₫"],
-          ["Buon Ma Thuot – Lak Lake", "55km", "660,000₫", "720,000₫", "930,000₫"],
-          ["Buon Ma Thuot – Ea Kar", "54km", "650,000₫", "700,000₫", "900,000₫"],
-          ["Buon Ma Thuot – M'Drak", "90km", "1,000,000₫", "1,100,000₫", "1,400,000₫"],
-          ["Buon Ma Thuot – Pleiku (Gia Lai)", "185km", "1,900,000₫", "2,200,000₫", "2,800,000₫"],
-          ["Buon Ma Thuot – Da Lat", "250km", "2,600,000₫", "3,000,000₫", "3,800,000₫"],
-          ["Buon Ma Thuot – Nha Trang", "210km", "2,200,000₫", "2,500,000₫", "3,200,000₫"],
-          ["Buon Ma Thuot – Dak Nong", "130km", "1,400,000₫", "1,600,000₫", "2,000,000₫"],
+          ["Buon Ma Thuot – Buon Don (return, ~5 hours)", "70km", ...row(routes.buonDonReturn, "en")],
+          ["Buon Ma Thuot – Elephant Mountain – Lak Lake (return, ~5 hours)", "110km", ...row(routes.lakReturn, "en")],
+          ["Buon Ma Thuot – Ea Kar", "54km", ...row(airport.eakar, "en")],
+          ["Buon Ma Thuot – M'Drak", "90km", ...row(airport.mdrak, "en")],
+          ["Buon Ma Thuot – Pleiku (Gia Lai)", "180km", ...row(routes.pleiku, "en")],
+          ["Buon Ma Thuot – Da Lat", "195km", ...row(routes.daLat, "en")],
+          ["Buon Ma Thuot – Nha Trang", "190km", ...row(routes.nhaTrang, "en")],
+          ["Buon Ma Thuot – Gia Nghia (Lam Dong, formerly Dak Nong)", "125km", ...row(routes.giaNghia, "en")],
         ],
-        note: "* One-way prices, driver and fuel included. Road tolls and VAT are not included. Ask us for a return-trip quote.",
+        note: `* Buon Don and Lak Lake are same-day return prices; the other routes are one way. Driver and fuel included. Road tolls and VAT are not included. Ask us for a return-trip quote. ${priceVaries.en}`,
       },
       cta: {
         h3: "Need an exact quote for your trip?",
@@ -210,10 +221,10 @@ export const travelContent: Record<Locale, TravelContent> = {
     faq: {
       h2: "Frequently Asked Questions About Car Rental in Dak Lak",
       items: [
-        { q: "How much does tourist car rental in Dak Lak cost?", a: "Rates run from 13,000₫/km (4-seat car) to 30,000₫/km (45-seat coach). Fixed routes such as the airport to the city start at 200,000₫. The price includes the driver and fuel." },
+        { q: "How much does tourist car rental in Dak Lak cost?", a: `Per kilometre, 4–16 seat vehicles run from ${km(perKm.return.over100, 0, "en")} (return, over 100km) to ${km(perKm.oneWay.upTo50, 2, "en")} (16-seat, one way under 50km); 29- and 45-seat coaches are ${vnd(coach.perKm[0], "en")}–${coachKm(1, "en")} within the city. An airport transfer to the city starts at ${vnd(airport.city[0], "en")}. The price includes the driver and fuel.` },
         { q: "Do I need to book in advance?", a: "Book 1-2 days ahead. During the coffee festival (March) and around Tet, book 5-7 days ahead. Large groups needing a 29-seat coach or bigger should book at least 3 days ahead." },
-        { q: "Does DVDL Dai Duong Ban Me offer self-drive rental?", a: "We mainly provide cars with a driver, for safety. Call the hotline on 0941 437 070 and we will talk you through the options." },
-        { q: "Can I book a car from Dak Lak to Da Lat or Nha Trang?", a: "Yes. We cover every inter-provincial route: Da Lat (~250km), Nha Trang (~210km), Pleiku (~185km), Quy Nhon (~300km) and many other provinces." },
+        { q: "Does DVDL Dai Duong Ban Me offer self-drive rental?", a: "No. Every rental comes with a local driver who knows the Central Highlands roads. Call the hotline on 0941 437 070 and we will help you pick a vehicle." },
+        { q: "Can I book a car from Dak Lak to Da Lat or Nha Trang?", a: "Yes. We cover every inter-provincial route: Da Lat (~195km), Nha Trang (~190km), Pleiku (~180km), Quy Nhon (~265km) and many other provinces." },
         { q: "What does the rental price include?", a: "A professional driver and fuel. It excludes road tolls, parking fees and VAT. There are no hidden charges." },
         { q: "Are the vehicles insured?", a: "Every vehicle carries compulsory civil liability insurance and own-damage cover, so you are fully protected for the whole journey." },
       ],
@@ -235,6 +246,7 @@ export const travelContent: Record<Locale, TravelContent> = {
       quoteButton: "Send a booking request",
       quoteHref: path("contact", "en")!,
       links: [
+        { href: path("carRentalHighlands", "en")!, text: "Central Highlands car rental" },
         { href: path("carRental", "en")!, text: "All car rental services" },
         { href: path("pricing", "en")!, text: "Full price list" },
         { href: path("about", "en")!, text: "About DVDL Đại Dương Ban Mê" },

@@ -1,15 +1,22 @@
 import { generateBreadcrumb } from "@/lib/schema";
 import { siteUrl, url, type Locale } from "@/lib/i18n";
 import type { PageSeo } from "../page-seo";
+import { bangGia, cityPlusRows, halfDayRows, span } from "@/features/bang-gia/prices";
+import { vnd, vndRange } from "@/lib/data/vehicle-prices";
+
+// FAQ prices are read from the /bang-gia tables this page renders.
+const { routes } = bangGia;
+const plus4 = span(cityPlusRows, 0);
+const half4 = span(halfDayRows, 0);
 
 const viUrl = url("pricing", "vi") as string;
 const enUrl = url("pricing", "en") as string;
 
 export const pricingSeo: Record<Locale, PageSeo> = {
   vi: {
-    title: "Bảng Giá Thuê Xe Du Lịch",
+    title: "Bảng Giá Thuê Xe Du Lịch Buôn Ma Thuột",
     description:
-      "Xem bảng giá thuê xe 4 - 45 chỗ tại Buôn Ma Thuột - Đắk Lắk. Báo giá theo km và thời gian thuê. Giá cạnh tranh, xe đời mới, tài xế chuyên nghiệp.",
+      "Bảng giá thuê xe du lịch Buôn Ma Thuột, Đắk Lắk: xe 4-45 chỗ có tài xế, đã gồm xăng. Giá đón sân bay, city tour, Buôn Đôn, Đà Lạt và giá theo km.",
     keywords: [
       "bảng giá thuê xe du lịch Đắk Lắk",
       "giá thuê xe 4 chỗ Buôn Ma Thuột",
@@ -22,7 +29,7 @@ export const pricingSeo: Record<Locale, PageSeo> = {
       "DVDL Đại Dương Ban Mê",
     ],
     og: {
-      title: "Bảng Giá Thuê Xe Du Lịch | DVDL Đại Dương Ban Mê",
+      title: "Bảng Giá Thuê Xe Du Lịch Buôn Ma Thuột | DVDL Đại Dương Ban Mê",
       description:
         "Bảng giá thuê xe 4-45 chỗ tại Buôn Ma Thuột. Giá cạnh tranh, xe đời mới, tài xế chuyên nghiệp, phục vụ 7/7.",
       images: [
@@ -35,7 +42,7 @@ export const pricingSeo: Record<Locale, PageSeo> = {
       ],
     },
     twitter: {
-      title: "Bảng Giá Thuê Xe Du Lịch | DVDL Đại Dương Ban Mê",
+      title: "Bảng Giá Thuê Xe Du Lịch Buôn Ma Thuột | DVDL Đại Dương Ban Mê",
       description: "Xem bảng giá thuê xe 4-45 chỗ tại Buôn Ma Thuột - Đắk Lắk.",
     },
     schemas: [
@@ -48,7 +55,7 @@ export const pricingSeo: Record<Locale, PageSeo> = {
             name: "Giá thuê xe 4 chỗ một ngày tại Buôn Ma Thuột là bao nhiêu?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Giá thuê xe 4 chỗ nội thành Buôn Ma Thuột từ 900.000–1.200.000đ/ngày (tối đa 100km, 8 tiếng). Thuê nửa ngày (4 tiếng, tối đa 50km) từ 600.000–800.000đ. Đi ngoại tỉnh hoặc theo km: liên hệ hotline 0941.437.070 để báo giá chính xác.",
+              text: `City tour 1 ngày bằng xe 4 chỗ (khoảng 50km quanh Buôn Ma Thuột) giá ${vnd(routes.cityTour[0], "vi")}; kèm thác Dray Nur, Buôn Đôn hoặc Hồ Lắk ${vndRange(plus4.low, plus4.high, "vi")}. Chuyến nửa ngày đi về (khoảng 5 tiếng) ${vndRange(half4.low, half4.high, "vi")}. Đi tỉnh hoặc tính theo km: xem bảng giá bên dưới, hoặc gọi hotline 0941.437.070 để báo giá chính xác.`,
             },
           },
           {
@@ -134,7 +141,7 @@ export const pricingSeo: Record<Locale, PageSeo> = {
             name: "How much does it cost to hire a 4-seat car for a day in Buon Ma Thuot?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "A 4-seat car within Buon Ma Thuot costs 900,000-1,200,000₫ per day (up to 100km over 8 hours). A half day (4 hours, up to 50km) is 600,000-800,000₫. For trips outside the province or priced per kilometre, call the hotline on 0941 437 070 for an exact quote.",
+              text: `A one-day city tour in a 4-seat car (about 50km around Buon Ma Thuot) costs ${vnd(routes.cityTour[0], "en")}; with Dray Nur Waterfall, Buon Don or Lak Lake it is ${vndRange(plus4.low, plus4.high, "en")}. A half-day return trip of about 5 hours is ${vndRange(half4.low, half4.high, "en")}. For other provinces or per-kilometre prices, see the tables below or call the hotline on 0941 437 070 for an exact quote.`,
             },
           },
           {

@@ -1,5 +1,45 @@
 import type { NextConfig } from "next";
 
+/**
+ * A static allowlist CSP, not a per-request nonce. A nonce has to be read with
+ * `headers()` in the layout, which opts every route into dynamic rendering and
+ * leaves the CDN nothing to cache (`private, no-store` on every page). The only
+ * scripts we add are GTM and what GTM loads, so a host allowlist covers them.
+ *
+ * Google tag hosts below are what the GTM-KK22VG58 container loads (GA4,
+ * Google Ads conversion + remarketing). Add a host here when a new tag in GTM
+ * needs one — the browser console reports the blocked URL.
+ */
+const googleTagHosts = [
+  "https://www.googletagmanager.com",
+  "https://www.google-analytics.com",
+  "https://*.google-analytics.com",
+  "https://analytics.google.com",
+  "https://www.googleadservices.com",
+  "https://googleadservices.com",
+  "https://googleads.g.doubleclick.net",
+  "https://*.doubleclick.net",
+  "https://pagead2.googlesyndication.com",
+  "https://adservice.google.com",
+  "https://www.google.com",
+  // Ads remarketing and GA audiences pixels go to the visitor's country domain.
+  "https://www.google.com.vn",
+].join(" ");
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${googleTagHosts}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  `img-src 'self' data: blob: https://cdn.sanity.io ${googleTagHosts}`,
+  "frame-src https://www.google.com https://maps.google.com https://www.googletagmanager.com https://td.doubleclick.net",
+  `connect-src 'self' https://*.sanity.io ${googleTagHosts}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   async redirects() {
     return [
@@ -75,10 +115,10 @@ const nextConfig: NextConfig = {
         key: "X-Content-Type-Options",
         value: "nosniff",
       },
-      // Content-Security-Policy is set per-request in src/proxy.ts (nonce +
-      // 'strict-dynamic'). Do not duplicate it here — Next.js sends both the
-      // config-level and proxy-level headers as separate CSP instances,
-      // which the browser then enforces as an intersection, not an override.
+      {
+        key: "Content-Security-Policy",
+        value: contentSecurityPolicy,
+      },
     ];
 
     return [

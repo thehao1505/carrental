@@ -1,10 +1,13 @@
 import type { VehicleId } from "@/lib/i18n/routes";
 import type { CarRentalCopy } from "./types";
+import { dailyPriceVND, vehiclePriceTable, vnd, vndRange } from "./vehicle-prices";
 
 export const carRentalEn = {
   "4-seat": {
     title: "4-Seat Car Rental in Buon Ma Thuot",
-    tldr: "A 4-seat car in Buon Ma Thuot costs 800,000 – 1,500,000 VND per day depending on the route, and suits an individual or a family of 1–3. Late-model Vios, City and Mazda 2 with a professional driver, door-to-door 24/7 within the city and on trips out of the province.",
+    metaDescription:
+      `4-seat car with driver in Buon Ma Thuot from ${vnd(dailyPriceVND["4-seat"].low, "en")} a day, fuel included. Late-model Vios, City or Mazda 2 for 1–3 people: airport, city tours, Buon Don.`,
+    tldr: `A 4-seat car in Buon Ma Thuot costs ${vndRange(dailyPriceVND["4-seat"].low, dailyPriceVND["4-seat"].high, "en")} per day depending on the route, and suits an individual or a family of 1–3. Late-model Vios, City and Mazda 2 with a professional driver, door-to-door 24/7 within the city and on trips out of the province.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Introduction -->
@@ -55,39 +58,16 @@ export const carRentalEn = {
         <!-- Pricing -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 4-Seat Car Rental Rates:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Service Type</th>
-                <th class="px-4 py-2 border">Price (VND)</th>
-                <th class="px-4 py-2 border">Notes</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">City half-day rental</td>
-                <td class="px-4 py-2 border">600.000 - 800.000</td>
-                <td class="px-4 py-2 border">Up to 50km, 4 hours</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">City full-day rental</td>
-                <td class="px-4 py-2 border">900.000 - 1.200.000</td>
-                <td class="px-4 py-2 border">Up to 100km, 8 hours</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Out-of-province trips</td>
-                <td class="px-4 py-2 border">Contact for quote</td>
-                <td class="px-4 py-2 border">Depending on itinerary</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("4-seat", "en")}
         </div>
       </div>
     `,
   },
   "7-seat": {
     title: "7-Seat Car Rental in Buon Ma Thuot",
-    tldr: "A 7-seat car in Buon Ma Thuot costs 1,100,000 – 2,200,000 VND per day and carries groups of 4–7. Late-model Innova, Fortuner and Xpander with a local driver who knows the Central Highlands roads, for BMV airport transfers, Dak Lak tours and inter-provincial routes.",
+    metaDescription:
+      `7-seat car with driver in Buon Ma Thuot from ${vnd(dailyPriceVND["7-seat"].low, "en")} a day. Innova, Fortuner or Xpander for 4–7 people, with a local driver for tours and long routes.`,
+    tldr: `A 7-seat car in Buon Ma Thuot costs ${vndRange(dailyPriceVND["7-seat"].low, dailyPriceVND["7-seat"].high, "en")} per day and carries groups of 4–7. Late-model Innova, Fortuner and Xpander with a local driver who knows the Central Highlands roads, for BMV airport transfers, Dak Lak tours and inter-provincial routes.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Introduction -->
@@ -146,39 +126,16 @@ export const carRentalEn = {
         <!-- Pricing -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 7-Seat Car Rental Rates in Buon Ma Thuot:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Trip Type</th>
-                <th class="px-4 py-2 border">Price (VND)</th>
-                <th class="px-4 py-2 border">Notes</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">4-hour city rental</td>
-                <td class="px-4 py-2 border">500.000 - 700.000</td>
-                <td class="px-4 py-2 border">Up to 50km</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Full-day city rental</td>
-                <td class="px-4 py-2 border">900.000 - 1.100.000</td>
-                <td class="px-4 py-2 border">Up to 100km</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Out-of-province (Mang Den, Gia Lai...)</td>
-                <td class="px-4 py-2 border">1.500.000 - 2.000.000</td>
-                <td class="px-4 py-2 border">Depending on route</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("7-seat", "en")}
         </div>
       </div>
     `,
   },
   "16-seat": {
     title: "16-Seat Car Rental in Buon Ma Thuot",
-    tldr: "A 16-seat van in Buon Ma Thuot costs 1,800,000 – 3,500,000 VND per day for groups of 10–16. Late-model air-conditioned Ford Transit and Hyundai Solati with drivers experienced on Central Highlands routes, for tours, conferences, weddings and airport transfers.",
+    metaDescription:
+      `16-seat van with driver in Buon Ma Thuot from ${vnd(dailyPriceVND["16-seat"].low, "en")} a day for groups of 10–16. Air-conditioned Transit or Solati for tours, weddings and airport runs.`,
+    tldr: `A 16-seat van in Buon Ma Thuot costs ${vndRange(dailyPriceVND["16-seat"].low, dailyPriceVND["16-seat"].high, "en")} per day for groups of 10–16. Late-model air-conditioned Ford Transit and Hyundai Solati with drivers experienced on Central Highlands routes, for tours, conferences, weddings and airport transfers.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Introduction -->
@@ -237,39 +194,16 @@ export const carRentalEn = {
         <!-- Pricing -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 16-Seat Car Rental Rates:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Service Type</th>
-                <th class="px-4 py-2 border">Price (VND)</th>
-                <th class="px-4 py-2 border">Notes</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">City half-day rental</td>
-                <td class="px-4 py-2 border">900.000 - 1.100.000</td>
-                <td class="px-4 py-2 border">Up to 50km, 4 hours</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">City full-day rental</td>
-                <td class="px-4 py-2 border">1.200.000 - 1.500.000</td>
-                <td class="px-4 py-2 border">Up to 100km, 8 hours</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Out-of-province (Pleiku, Mang Den...)</td>
-                <td class="px-4 py-2 border">2.000.000 - 2.800.000</td>
-                <td class="px-4 py-2 border">Depending on itinerary</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("16-seat", "en")}
         </div>
       </div>
     `,
   },
   "29-seat": {
     title: "29-Seat Car Rental in Buon Ma Thuot",
-    tldr: "A 29-seat coach in Buon Ma Thuot costs 3,000,000 – 5,500,000 VND per day and suits groups of 20–29. Air-conditioned Hyundai County and Universe Mini with reclining seats and seasoned drivers, for all-inclusive tours to Buon Don, Pleiku, Da Lat and Nha Trang.",
+    metaDescription:
+      `29-seat coach in Buon Ma Thuot from ${vnd(dailyPriceVND["29-seat"].low, "en")} a day for groups of 20–29. Hyundai County with reclining seats, for Buon Don, Pleiku, Da Lat and Nha Trang.`,
+    tldr: `A 29-seat coach in Buon Ma Thuot costs ${vndRange(dailyPriceVND["29-seat"].low, dailyPriceVND["29-seat"].high, "en")} per day and suits groups of 20–29. Air-conditioned Hyundai County and Universe Mini with reclining seats and seasoned drivers, for all-inclusive tours to Buon Don, Pleiku, Da Lat and Nha Trang.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Introduction -->
@@ -328,39 +262,16 @@ export const carRentalEn = {
         <!-- Pricing -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 29-Seat Car Rental Rates:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Service Type</th>
-                <th class="px-4 py-2 border">Price (VND)</th>
-                <th class="px-4 py-2 border">Notes</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">Full-day city rental</td>
-                <td class="px-4 py-2 border">1.900.000 - 2.500.000</td>
-                <td class="px-4 py-2 border">Up to 100km, 8 hours</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Out-of-province (Mang Den, Pleiku…)</td>
-                <td class="px-4 py-2 border">2.900.000 - 3.500.000</td>
-                <td class="px-4 py-2 border">Depending on distance</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Contract: student/employee shuttle</td>
-                <td class="px-4 py-2 border">Contact for quote</td>
-                <td class="px-4 py-2 border">Monthly or quarterly</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("29-seat", "en")}
         </div>
       </div>
     `,
   },
   "45-seat": {
     title: "45-Seat Car Rental in Buon Ma Thuot",
-    tldr: "A 45-seat coach in Buon Ma Thuot costs 4,500,000 – 8,000,000 VND per day for groups of 30–45. Late-model Universe and Aero Space with wifi, air conditioning and a microphone, for company tours, conferences and anniversaries in Dak Lak and across the Central Highlands.",
+    metaDescription:
+      `45-seat coach in Buon Ma Thuot from ${vnd(dailyPriceVND["45-seat"].low, "en")} a day for groups of 30–45. Universe or Aero Space with wifi and a microphone, for company trips and conferences.`,
+    tldr: `A 45-seat coach in Buon Ma Thuot costs ${vndRange(dailyPriceVND["45-seat"].low, dailyPriceVND["45-seat"].high, "en")} per day for groups of 30–45. Late-model Universe and Aero Space with wifi, air conditioning and a microphone, for company tours, conferences and anniversaries in Dak Lak and across the Central Highlands.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Introduction -->
@@ -420,38 +331,15 @@ export const carRentalEn = {
         <!-- Pricing -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 45-Seat Car Rental Rates:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Service Type</th>
-                <th class="px-4 py-2 border">Price (VND)</th>
-                <th class="px-4 py-2 border">Notes</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">City full-day rental</td>
-                <td class="px-4 py-2 border">2.200.000 - 2.800.000</td>
-                <td class="px-4 py-2 border">Up to 100km, 8 hours</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Tour to Mang Den, Pleiku, Da Lat</td>
-                <td class="px-4 py-2 border">3.500.000 - 5.000.000</td>
-                <td class="px-4 py-2 border">Depending on route &amp; number of days</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Long-term contract: student/worker shuttle</td>
-                <td class="px-4 py-2 border">Contact us</td>
-                <td class="px-4 py-2 border">Monthly or quarterly</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("45-seat", "en")}
         </div>
       </div>
     `,
   },
   "limousine": {
     title: "Limousine Car Rental in Buon Ma Thuot",
+    metaDescription:
+      "Limousine with driver in Buon Ma Thuot from 1,800,000 VND a day for 9–11 guests. Dcar or Skybus with massage seats, for BMV airport runs and premium tours.",
     tldr: "A limousine in Buon Ma Thuot costs 1,800,000 – 3,500,000 VND per day for 9–11 VIP passengers. Dcar and Skybus with massage leather seats, wooden tables and a mini bar, for BMV airport transfers, premium tours and corporate travel.",
     content: `
       <div class="max-w-3xl mx-auto">

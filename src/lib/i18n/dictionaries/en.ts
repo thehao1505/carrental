@@ -1,5 +1,7 @@
 import type { Dictionary } from "../types";
 import { carRentalPath, path } from "../routes";
+import { dailyPriceVND, num, vnd } from "@/lib/data/vehicle-prices";
+import { priceVaries } from "@/lib/data/price-note";
 
 /** Throws rather than emitting `undefined` into an href if a page isn't translated. */
 const p = (key: Parameters<typeof path>[0]) => {
@@ -115,6 +117,7 @@ export const en = {
         links: [
           { label: "All car rental services", href: p("carRental") },
           { label: "Dak Lak tourist car rental", href: p("carRentalTravel") },
+          { label: "Central Highlands car rental", href: p("carRentalHighlands") },
           { label: "Corporate car rental", href: p("carRentalCorporate") },
           { label: "Dak Lak tours", href: p("tours") },
           {
@@ -174,6 +177,10 @@ export const en = {
       imageAlt: "Car rental price list, Buon Ma Thuot",
       h1: "Car rental price list for Dak Lak, 2026",
     },
+    summary: {
+      label: "Prices at a glance",
+      body: "Car rental with driver in Buon Ma Thuot, fuel included: airport to city centre {airport4} (4-seat), {airport16} (16-seat). One-day city tour {city4} – {city16}. Buon Don return trip {buonDon4} – {buonDon16}. Buon Ma Thuot – Da Lat {dalat4} – {dalat16}. By distance: {km4}–{km4max} (4-seat), {km16}–{km16max} (16-seat). 29-seat coach {coach29} per day, 45-seat {coach45} per day. Every rental comes with a driver; no self-drive.",
+    },
     intro: {
       h2: "Rental prices are not fixed.",
       lead: "What you pay for a car depends on:",
@@ -202,10 +209,10 @@ export const en = {
           ["BMT Airport – Buon Don", "One way", "35km"],
           ["BMT Airport – Ea Sup or Ea H'leo", "One way", "80km"],
           ["BMT Airport – Dak Mil, Dak Nong", "One way", "65km"],
-          ["BMT Airport – Gia Nghia, Dak Nong", "One way", "130km"],
-          ["BMT Airport – Pleiku, Gia Lai", "One way", "185km"],
+          ["BMT Airport – Gia Nghia, Lam Dong (formerly Dak Nong)", "One way", "135km"],
+          ["BMT Airport – Pleiku, Gia Lai", "One way", "180km"],
         ],
-        note: "* Driver and fuel included. Road tolls, parking fees and VAT invoices are not included.",
+        note: `* Driver and fuel included. Road tolls, parking fees and VAT invoices are not included. ${priceVaries.en}`,
       },
       {
         h2: "Prices per kilometre and per direction",
@@ -218,7 +225,7 @@ export const en = {
           ["50-100km", "2"],
           ["Over 100km", "2"],
         ],
-        note: "* Driver and fuel included. Road tolls, parking fees and VAT invoices are not included.",
+        note: `* Driver and fuel included. Road tolls, parking fees and VAT invoices are not included. ${priceVaries.en}`,
       },
       {
         h2: "Fixed route prices from Buon Ma Thuot",
@@ -234,13 +241,13 @@ export const en = {
           ["City tour + Elephant Rock + Lak Lake", "1 day"],
           ["Dak Lak tour, 2 days 1 night", "2 days"],
           ["Dak Lak tour, 3 days 2 nights", "3 days"],
-          ["Buon Ma Thuot – Gia Nghia", "125km"],
-          ["Buon Ma Thuot – Pleiku, Gia Lai", "185km"],
-          ["Buon Ma Thuot – Nha Trang", "185km"],
-          ["Buon Ma Thuot – Da Lat", "330km"],
-          ["Buon Ma Thuot – Ho Chi Minh City", "-"],
+          ["Buon Ma Thuot – Gia Nghia, Lam Dong (formerly Dak Nong)", "125km"],
+          ["Buon Ma Thuot – Pleiku, Gia Lai", "180km"],
+          ["Buon Ma Thuot – Nha Trang", "190km"],
+          ["Buon Ma Thuot – Da Lat", "195km"],
+          ["Buon Ma Thuot – Ho Chi Minh City", "355km"],
         ],
-        note: "* Driver and fuel included. Road tolls, parking fees and VAT invoices are not included.",
+        note: `* Driver and fuel included. Road tolls, parking fees and VAT invoices are not included. ${priceVaries.en}`,
       },
       {
         h2: "How much is a 29-seat or 45-seat coach?",
@@ -250,7 +257,7 @@ export const en = {
           ["Per km in the city"],
           ["All-inclusive day rate"],
         ],
-        note: "Suited to corporate groups, team building, events and large tour parties. Get in touch for a quote against your exact itinerary.",
+        note: `Suited to corporate groups, team building, events and large tour parties. Get in touch for a quote against your exact itinerary. ${priceVaries.en}`,
       },
     ],
     priceFormat: { amount: "{amount}₫", perKm: "{amount}₫/km", from: "from {amount}₫" },
@@ -329,8 +336,8 @@ export const en = {
           "Car rental with a professional driver from DVDL Dai Duong Ban Me — 4 to 45-seat vehicles, fair prices, quick paperwork and door-to-door delivery. Book in just a few minutes!",
         pricingPrompt: "See our rates and book",
         priceLine:
-          "From 800,000 VND/day with driver — 4 to 45 seats",
-        facts: "Local Ban Me drivers · In business since 2018 · Answering 06:00–22:00 daily",
+          `From ${vnd(dailyPriceVND["4-seat"].low, "en")}/day with driver — 4 to 45 seats`,
+        facts: "Local Ban Me drivers · In business since 2018 · Bookings 24/7",
         callCta: "Call +84 941 437 070",
         zaloCta: "Chat on Zalo",
         seatRailLabel: "Choose a vehicle to see its cabin",
@@ -429,12 +436,12 @@ export const en = {
           bestFor: "Best for",
         },
         rows: [
-          { type: "4-seat car", seats: "4", price: "800,000 VND", bestFor: "Individuals & couples" },
-          { type: "7-seat car", seats: "7", price: "1,100,000 VND", bestFor: "Small families" },
-          { type: "16-seat van", seats: "16", price: "1,500,000 VND", bestFor: "Groups & tours" },
-          { type: "29-seat bus", seats: "29", price: "2,500,000 VND", bestFor: "Mid-size groups" },
-          { type: "45-seat coach", seats: "45", price: "3,500,000 VND", bestFor: "Large groups & team building" },
-          { type: "Limousine", seats: "6", price: "2,000,000 VND", bestFor: "VIP & events" },
+          { type: "4-seat car", seats: "4", price: vnd(dailyPriceVND["4-seat"].low, "en"), bestFor: "Individuals & couples" },
+          { type: "7-seat car", seats: "7", price: vnd(dailyPriceVND["7-seat"].low, "en"), bestFor: "Small families" },
+          { type: "16-seat van", seats: "16", price: vnd(dailyPriceVND["16-seat"].low, "en"), bestFor: "Groups & tours" },
+          { type: "29-seat bus", seats: "29", price: vnd(dailyPriceVND["29-seat"].low, "en"), bestFor: "Mid-size groups" },
+          { type: "45-seat coach", seats: "45", price: vnd(dailyPriceVND["45-seat"].low, "en"), bestFor: "Large groups & team building" },
+          { type: "Limousine", seats: "6", price: vnd(dailyPriceVND["limousine"].low, "en"), bestFor: "VIP & events" },
         ],
       },
       whyUs: {
@@ -504,12 +511,12 @@ export const en = {
             "Refined and premium. Right for special occasions, VIP transfers and high-end conferences.",
         },
         startingPrices: {
-          "car-rental-4-seat": "800,000",
-          "car-rental-7-seat": "1,100,000",
-          "car-rental-16-seat": "1,500,000",
-          "car-rental-29-seat": "2,500,000",
-          "car-rental-45-seat": "3,500,000",
-          "car-rental-limousine": "2,000,000",
+          "car-rental-4-seat": num(dailyPriceVND["4-seat"].low, "en"),
+          "car-rental-7-seat": num(dailyPriceVND["7-seat"].low, "en"),
+          "car-rental-16-seat": num(dailyPriceVND["16-seat"].low, "en"),
+          "car-rental-29-seat": num(dailyPriceVND["29-seat"].low, "en"),
+          "car-rental-45-seat": num(dailyPriceVND["45-seat"].low, "en"),
+          "car-rental-limousine": num(dailyPriceVND["limousine"].low, "en"),
         },
       },
       destinations: {

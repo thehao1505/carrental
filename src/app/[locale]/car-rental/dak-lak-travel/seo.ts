@@ -94,11 +94,11 @@ const serviceSchema: Record<Locale, Record<string, unknown>> = {
 
 export const travelSeo: Record<Locale, PageSeo> = {
   vi: {
-    title: "Thuê Xe Du Lịch Đắk Lắk | Xe 4-45 Chỗ Có Tài Xế",
+    title: "Thuê Xe Du Lịch Đắk Lắk | Buôn Đôn, Hồ Lắk, Dray Nur",
     description: "Thuê xe du lịch Đắk Lắk – xe 4-45 chỗ & limousine có tài xế. Khám phá Buôn Đôn, Hồ Lắk, Thác Dray Nur. Giá từ 13.000đ/km.",
     keywords: ["thuê xe du lịch Đắk Lắk", "thuê xe Buôn Ma Thuột", "cho thuê xe du lịch Buôn Ma Thuột", "thuê xe có tài xế Đắk Lắk", "thuê xe 4 chỗ Đắk Lắk", "thuê xe 7 chỗ Đắk Lắk", "thuê xe 16 chỗ Đắk Lắk", "giá thuê xe du lịch Đắk Lắk", "thuê xe đi Buôn Đôn", "thuê xe đi Hồ Lắk", "DVDL Đại Dương Ban Mê"],
     og: {
-      title: "Thuê Xe Du Lịch Đắk Lắk – Xe 4–45 Chỗ Có Tài Xế | DVDL Đại Dương Ban Mê",
+      title: "Thuê Xe Du Lịch Đắk Lắk: Buôn Đôn, Hồ Lắk, Dray Nur | DVDL Đại Dương Ban Mê",
       description: "Thuê xe du lịch Đắk Lắk uy tín – xe đời mới, tài xế chuyên nghiệp, giá từ 13.000đ/km. Phục vụ Buôn Đôn, Hồ Lắk, cà phê tour và các tuyến liên tỉnh.",
       images: [
         {

@@ -1,10 +1,13 @@
 import type { VehicleId } from "@/lib/i18n/routes";
 import type { CarRentalCopy } from "./types";
+import { dailyPriceVND, vehiclePriceTable, vnd, vndRange, dayPriceAnswer, halfDayAnswer } from "./vehicle-prices";
 
 export const carRentalVi = {
   "4-seat": {
     title: "Thuê xe 4 chỗ tại Buôn Ma Thuột",
-    tldr: "Thuê xe 4 chỗ tại Buôn Ma Thuột giá từ 800.000 – 1.500.000 VNĐ/ngày tùy lộ trình, phù hợp cá nhân hoặc gia đình 1–3 người. Xe Vios, City, Mazda 2 đời mới kèm tài xế chuyên nghiệp, đón trả tận nơi 24/7 trong nội thành và đi tỉnh.",
+    metaDescription:
+      `Thuê xe 4 chỗ có tài xế ở Buôn Ma Thuột từ ${vnd(dailyPriceVND["4-seat"].low, "vi")}/ngày, đã gồm xăng. Vios, City, Mazda 2 đời mới cho 1–3 khách: đón sân bay, city tour, đi Buôn Đôn.`,
+    tldr: `Thuê xe 4 chỗ tại Buôn Ma Thuột giá từ ${vndRange(dailyPriceVND["4-seat"].low, dailyPriceVND["4-seat"].high, "vi")}/ngày tùy lộ trình, phù hợp cá nhân hoặc gia đình 1–3 người. Xe Vios, City, Mazda 2 đời mới kèm tài xế chuyên nghiệp, đón trả tận nơi 24/7 trong nội thành và đi tỉnh.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Giới thiệu -->
@@ -55,32 +58,7 @@ export const carRentalVi = {
         <!-- Bảng giá -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 Bảng giá thuê xe 4 chỗ:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Loại dịch vụ</th>
-                <th class="px-4 py-2 border">Giá (VNĐ)</th>
-                <th class="px-4 py-2 border">Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">Thuê nội thành 1/2 ngày</td>
-                <td class="px-4 py-2 border">600.000 - 800.000</td>
-                <td class="px-4 py-2 border">Tối đa 50km, 4 tiếng</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Thuê nội thành cả ngày</td>
-                <td class="px-4 py-2 border">900.000 - 1.200.000</td>
-                <td class="px-4 py-2 border">Tối đa 100km, 8 tiếng</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Đi ngoại tỉnh</td>
-                <td class="px-4 py-2 border">Liên hệ báo giá</td>
-                <td class="px-4 py-2 border">Tùy hành trình</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("4-seat", "vi")}
         </div>
 
         <!-- Thông số xe -->
@@ -118,7 +96,7 @@ export const carRentalVi = {
           <div class="space-y-3">
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Thuê xe 4 chỗ có tài xế giá bao nhiêu một ngày?</summary>
-              <p class="mt-2 text-sm text-gray-700">Giá dao động từ <strong>900.000 – 1.200.000 VNĐ/ngày</strong> (8 tiếng, tối đa 100km nội thành). Chi phí phát sinh ngoài giới hạn km tính thêm theo thực tế. Xem chi tiết tại <a href="/bang-gia" class="text-forest-500 underline">bảng giá thuê xe</a>.</p>
+              <p class="mt-2 text-sm text-gray-700">${dayPriceAnswer("4-seat")}</p>
             </details>
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Nên đặt xe trước bao lâu?</summary>
@@ -154,7 +132,9 @@ export const carRentalVi = {
   },
   "7-seat": {
     title: "Thuê xe 7 chỗ tại Buôn Ma Thuột",
-    tldr: "Thuê xe 7 chỗ tại Buôn Ma Thuột giá từ 1.100.000 – 2.200.000 VNĐ/ngày, phục vụ nhóm 4–7 người. Dòng Innova, Fortuner, Xpander đời mới có tài xế bản địa rành đường Tây Nguyên, đưa đón sân bay BMV, tour Đắk Lắk và tuyến liên tỉnh.",
+    metaDescription:
+      `Thuê xe 7 chỗ có tài xế ở Buôn Ma Thuột từ ${vnd(dailyPriceVND["7-seat"].low, "vi")}/ngày. Innova, Fortuner, Xpander cho nhóm 4–7 người, tài xế rành đường Tây Nguyên, đi tour và liên tỉnh.`,
+    tldr: `Thuê xe 7 chỗ tại Buôn Ma Thuột giá từ ${vndRange(dailyPriceVND["7-seat"].low, dailyPriceVND["7-seat"].high, "vi")}/ngày, phục vụ nhóm 4–7 người. Dòng Innova, Fortuner, Xpander đời mới có tài xế bản địa rành đường Tây Nguyên, đưa đón sân bay BMV, tour Đắk Lắk và tuyến liên tỉnh.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Giới thiệu -->
@@ -213,32 +193,7 @@ export const carRentalVi = {
         <!-- Bảng giá -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 Bảng giá thuê xe 7 chỗ tại Buôn Ma Thuột:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Loại chuyến</th>
-                <th class="px-4 py-2 border">Giá (VNĐ)</th>
-                <th class="px-4 py-2 border">Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">Thuê 4 tiếng nội thành</td>
-                <td class="px-4 py-2 border">500.000 - 700.000</td>
-                <td class="px-4 py-2 border">Tối đa 50km</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Thuê 1 ngày nội thành</td>
-                <td class="px-4 py-2 border">900.000 - 1.100.000</td>
-                <td class="px-4 py-2 border">Tối đa 100km</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Đi tỉnh (Măng Đen, Gia Lai...)</td>
-                <td class="px-4 py-2 border">1.500.000 - 2.000.000</td>
-                <td class="px-4 py-2 border">Tùy lộ trình</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("7-seat", "vi")}
         </div>
 
         <!-- Thông số xe -->
@@ -277,7 +232,7 @@ export const carRentalVi = {
           <div class="space-y-3">
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Thuê xe 7 chỗ có tài xế tại Buôn Ma Thuột giá bao nhiêu?</summary>
-              <p class="mt-2 text-sm text-gray-700">Giá thuê xe 7 chỗ có tài xế từ <strong>900.000 – 1.100.000 VNĐ/ngày</strong> nội thành (tối đa 100km). Chuyến đi tỉnh như Măng Đen, Pleiku từ <strong>1.500.000 – 2.000.000 VNĐ</strong>. Chi tiết tại <a href="/bang-gia" class="text-forest-500 underline">bảng giá thuê xe</a>.</p>
+              <p class="mt-2 text-sm text-gray-700">${dayPriceAnswer("7-seat")}</p>
             </details>
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Xe 7 chỗ có phù hợp để đi đường đèo Tây Nguyên không?</summary>
@@ -285,7 +240,7 @@ export const carRentalVi = {
             </details>
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Có thể thuê xe 7 chỗ theo giờ không?</summary>
-              <p class="mt-2 text-sm text-gray-700">Có. Gói <strong>4 tiếng nội thành</strong> từ 500.000 – 700.000 VNĐ (tối đa 50km). Phù hợp cho các chuyến đón tiễn sân bay, thăm quan buổi sáng hoặc chiều.</p>
+              <p class="mt-2 text-sm text-gray-700">${halfDayAnswer("7-seat")}</p>
             </details>
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Xe 7 chỗ chở được tối đa bao nhiêu hành lý?</summary>
@@ -314,7 +269,9 @@ export const carRentalVi = {
   },
   "16-seat": {
     title: "Thuê xe 16 chỗ tại Buôn Ma Thuột",
-    tldr: "Thuê xe 16 chỗ tại Buôn Ma Thuột giá từ 1.800.000 – 3.500.000 VNĐ/ngày cho đoàn 10–16 người. Dòng Ford Transit, Hyundai Solati đời mới máy lạnh, tài xế kinh nghiệm tuyến Tây Nguyên, phục vụ tour, hội nghị, đám cưới và đưa đón sân bay.",
+    metaDescription:
+      `Thuê xe 16 chỗ ở Buôn Ma Thuột từ ${vnd(dailyPriceVND["16-seat"].low, "vi")}/ngày cho đoàn 10–16 người. Ford Transit, Hyundai Solati máy lạnh, có tài xế: tour, đám cưới, hội nghị, sân bay.`,
+    tldr: `Thuê xe 16 chỗ tại Buôn Ma Thuột giá từ ${vndRange(dailyPriceVND["16-seat"].low, dailyPriceVND["16-seat"].high, "vi")}/ngày cho đoàn 10–16 người. Dòng Ford Transit, Hyundai Solati đời mới máy lạnh, tài xế kinh nghiệm tuyến Tây Nguyên, phục vụ tour, hội nghị, đám cưới và đưa đón sân bay.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Giới thiệu -->
@@ -373,32 +330,7 @@ export const carRentalVi = {
         <!-- Bảng giá -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 Bảng giá thuê xe 16 chỗ:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Loại dịch vụ</th>
-                <th class="px-4 py-2 border">Giá (VNĐ)</th>
-                <th class="px-4 py-2 border">Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">Nội thành nửa ngày</td>
-                <td class="px-4 py-2 border">900.000 - 1.100.000</td>
-                <td class="px-4 py-2 border">Tối đa 50km, 4 tiếng</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Nội thành cả ngày</td>
-                <td class="px-4 py-2 border">1.200.000 - 1.500.000</td>
-                <td class="px-4 py-2 border">Tối đa 100km, 8 tiếng</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Đi tỉnh (Pleiku, Măng Đen...)</td>
-                <td class="px-4 py-2 border">2.000.000 - 2.800.000</td>
-                <td class="px-4 py-2 border">Tùy hành trình</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("16-seat", "vi")}
         </div>
 
         <!-- Thông số xe -->
@@ -437,7 +369,7 @@ export const carRentalVi = {
           <div class="space-y-3">
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Thuê xe 16 chỗ có tài xế giá bao nhiêu một ngày tại Buôn Ma Thuột?</summary>
-              <p class="mt-2 text-sm text-gray-700">Giá thuê xe 16 chỗ từ <strong>1.200.000 – 1.500.000 VNĐ/ngày</strong> nội thành (100km, 8 tiếng). Chuyến đi tỉnh từ <strong>2.000.000 – 2.800.000 VNĐ</strong> tùy hành trình. Xem thêm tại <a href="/bang-gia" class="text-forest-500 underline">bảng giá thuê xe</a>.</p>
+              <p class="mt-2 text-sm text-gray-700">${dayPriceAnswer("16-seat")}</p>
             </details>
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Xe 16 chỗ phù hợp cho nhóm bao nhiêu người?</summary>
@@ -473,7 +405,9 @@ export const carRentalVi = {
   },
   "29-seat": {
     title: "Thuê xe 29 chỗ tại Buôn Ma Thuột",
-    tldr: "Thuê xe 29 chỗ tại Buôn Ma Thuột giá từ 3.000.000 – 5.500.000 VNĐ/ngày, phù hợp đoàn 20–29 người. Dòng Hyundai County, Universe Mini máy lạnh, ghế ngả, tài xế dày dạn, phục vụ tour Buôn Đôn – Pleiku – Đà Lạt – Nha Trang trọn gói.",
+    metaDescription:
+      `Thuê xe 29 chỗ ở Buôn Ma Thuột từ ${vnd(dailyPriceVND["29-seat"].low, "vi")}/ngày cho đoàn 20–29 người. Hyundai County ghế ngả, tài xế lâu năm, đi Buôn Đôn, Pleiku, Đà Lạt, Nha Trang.`,
+    tldr: `Thuê xe 29 chỗ tại Buôn Ma Thuột giá từ ${vndRange(dailyPriceVND["29-seat"].low, dailyPriceVND["29-seat"].high, "vi")}/ngày, phù hợp đoàn 20–29 người. Dòng Hyundai County, Universe Mini máy lạnh, ghế ngả, tài xế dày dạn, phục vụ tour Buôn Đôn – Pleiku – Đà Lạt – Nha Trang trọn gói.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Giới thiệu -->
@@ -532,32 +466,7 @@ export const carRentalVi = {
         <!-- Bảng giá -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 Bảng giá thuê xe 29 chỗ:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Loại dịch vụ</th>
-                <th class="px-4 py-2 border">Giá (VNĐ)</th>
-                <th class="px-4 py-2 border">Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">Thuê 1 ngày nội thành</td>
-                <td class="px-4 py-2 border">1.900.000 - 2.500.000</td>
-                <td class="px-4 py-2 border">Tối đa 100km, 8 tiếng</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Đi ngoại tỉnh (Măng Đen, Pleiku…)</td>
-                <td class="px-4 py-2 border">2.900.000 - 3.500.000</td>
-                <td class="px-4 py-2 border">Tùy quãng đường</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Hợp đồng đưa đón học sinh, công ty</td>
-                <td class="px-4 py-2 border">Liên hệ báo giá</td>
-                <td class="px-4 py-2 border">Theo tháng hoặc quý</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("29-seat", "vi")}
         </div>
 
         <!-- Thông số xe -->
@@ -596,7 +505,7 @@ export const carRentalVi = {
           <div class="space-y-3">
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Thuê xe 29 chỗ nguyên ngày giá bao nhiêu tại Buôn Ma Thuột?</summary>
-              <p class="mt-2 text-sm text-gray-700">Giá thuê từ <strong>1.900.000 – 2.500.000 VNĐ/ngày</strong> nội thành (100km, 8 tiếng). Chuyến đi tỉnh từ <strong>2.900.000 – 3.500.000 VNĐ</strong>. Xem thêm tại <a href="/bang-gia" class="text-forest-500 underline">bảng giá thuê xe</a>.</p>
+              <p class="mt-2 text-sm text-gray-700">${dayPriceAnswer("29-seat")}</p>
             </details>
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Xe 29 chỗ phù hợp cho đoàn bao nhiêu người?</summary>
@@ -632,7 +541,9 @@ export const carRentalVi = {
   },
   "45-seat": {
     title: "Thuê xe 45 chỗ tại Buôn Ma Thuột",
-    tldr: "Thuê xe 45 chỗ tại Buôn Ma Thuột giá từ 4.500.000 – 8.000.000 VNĐ/ngày cho đoàn 30–45 người. Dòng Universe, Aero Space đời mới có wifi, máy lạnh, micro, phục vụ tour công ty, hội nghị, lễ kỷ niệm tại Đắk Lắk và liên tỉnh Tây Nguyên.",
+    metaDescription:
+      `Thuê xe 45 chỗ ở Buôn Ma Thuột từ ${vnd(dailyPriceVND["45-seat"].low, "vi")}/ngày cho đoàn 30–45 người. Universe, Aero Space có wifi, micro, có tài xế: tour công ty, hội nghị, liên tỉnh.`,
+    tldr: `Thuê xe 45 chỗ tại Buôn Ma Thuột giá từ ${vndRange(dailyPriceVND["45-seat"].low, dailyPriceVND["45-seat"].high, "vi")}/ngày cho đoàn 30–45 người. Dòng Universe, Aero Space đời mới có wifi, máy lạnh, micro, phục vụ tour công ty, hội nghị, lễ kỷ niệm tại Đắk Lắk và liên tỉnh Tây Nguyên.`,
     content: `
       <div class="max-w-3xl mx-auto">
         <!-- Giới thiệu -->
@@ -692,32 +603,7 @@ export const carRentalVi = {
         <!-- Bảng giá -->
         <div class="border-b pb-6 mb-6">
           <h2 class="text-xl font-semibold text-forest-600 mb-4">💰 Bảng giá thuê xe 45 chỗ:</h2>
-          <table class="table-auto w-full border border-gray-300 rounded-lg overflow-hidden">
-            <thead class="bg-gray-100 text-left">
-              <tr>
-                <th class="px-4 py-2 border">Loại dịch vụ</th>
-                <th class="px-4 py-2 border">Giá (VNĐ)</th>
-                <th class="px-4 py-2 border">Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody class="text-sm">
-              <tr>
-                <td class="px-4 py-2 border">Thuê nội thành trong ngày</td>
-                <td class="px-4 py-2 border">2.200.000 - 2.800.000</td>
-                <td class="px-4 py-2 border">Tối đa 100km, 8 tiếng</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Đi tour Măng Đen, Pleiku, Đà Lạt</td>
-                <td class="px-4 py-2 border">3.500.000 - 5.000.000</td>
-                <td class="px-4 py-2 border">Tùy cung đường & số ngày</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-2 border">Hợp đồng dài hạn đưa đón học sinh/công nhân</td>
-                <td class="px-4 py-2 border">Liên hệ</td>
-                <td class="px-4 py-2 border">Theo tháng hoặc quý</td>
-              </tr>
-            </tbody>
-          </table>
+          ${vehiclePriceTable("45-seat", "vi")}
         </div>
 
         <!-- Thông số xe -->
@@ -756,7 +642,7 @@ export const carRentalVi = {
           <div class="space-y-3">
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Thuê xe 45 chỗ có tài xế giá bao nhiêu một ngày?</summary>
-              <p class="mt-2 text-sm text-gray-700">Giá từ <strong>2.200.000 – 2.800.000 VNĐ/ngày</strong> nội thành (100km, 8 tiếng). Tour tỉnh như Đà Lạt, Pleiku, Măng Đen từ <strong>3.500.000 – 5.000.000 VNĐ</strong>. Chi tiết tại <a href="/bang-gia" class="text-forest-500 underline">bảng giá thuê xe</a>.</p>
+              <p class="mt-2 text-sm text-gray-700">${dayPriceAnswer("45-seat")}</p>
             </details>
             <details class="bg-gray-50 rounded-lg p-4">
               <summary class="font-semibold text-forest-700 cursor-pointer">Xe 45 chỗ phù hợp cho đoàn bao nhiêu người?</summary>
@@ -792,6 +678,8 @@ export const carRentalVi = {
   },
   "limousine": {
     title: "Thuê xe limousine tại Buôn Ma Thuột",
+    metaDescription:
+      "Thuê xe limousine ở Buôn Ma Thuột từ 1.800.000đ/ngày cho 9–11 khách. Dcar, Skybus ghế da massage, có tài xế: đón sân bay BMV, tour cao cấp, công tác.",
     tldr: "Thuê xe limousine tại Buôn Ma Thuột giá từ 1.800.000 – 3.500.000 VNĐ/ngày cho nhóm 9–11 khách VIP. Dòng Dcar, Skybus ghế da massage, bàn gỗ, mini bar, phục vụ đưa đón sân bay BMV, tour cao cấp và công tác doanh nghiệp.",
     content: `
       <div class="max-w-3xl mx-auto">

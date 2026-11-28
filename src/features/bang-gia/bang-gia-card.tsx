@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Locale } from "@/lib/i18n";
+import { formatNumber, interpolate, type Locale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/types";
 import { formatPriceCell, type PriceCell } from "./price-format";
 import { priceTables } from "./price-tables";
@@ -62,6 +62,53 @@ function PriceTable({ table, prices, format, locale }: PriceTableProps) {
   );
 }
 
+/**
+ * Values for the `{name}` tokens in `pricing.summary.body`, read from the same
+ * price tables the page renders, so the summary can't drift from them.
+ * Positions are [table, row, column]; see the table order in price-tables.ts.
+ */
+function summaryValues(
+  format: Dictionary["pricing"]["priceFormat"],
+  locale: Locale,
+): Record<string, string> {
+  const at = (t: number, r: number, c: number): PriceCell => {
+    const cell = priceTables[t]?.[r]?.[c];
+    if (cell === undefined) {
+      throw new Error(`Price summary refers to a missing cell [${t}][${r}][${c}]`);
+    }
+    return cell;
+  };
+  const price = (t: number, r: number, c: number) =>
+    formatPriceCell(at(t, r, c), format, locale);
+  // The per-km table runs from the dearest rate (0-50km, one way; row 0) to
+  // the cheapest (over 100km, return; row 5). The low end is shown as a bare
+  // number so the range reads "7.000–13.000đ/km".
+  const kmLow = (c: number) => {
+    const cell = at(1, 5, c);
+    if (typeof cell !== "object" || !("perKm" in cell)) {
+      throw new Error(`Price summary expected a per-km rate at [1][5][${c}]`);
+    }
+    return formatNumber(cell.perKm, locale);
+  };
+
+  return {
+    airport4: price(0, 0, 0),
+    airport16: price(0, 0, 2),
+    city4: price(2, 1, 0),
+    city16: price(2, 1, 2),
+    buonDon4: price(2, 4, 0),
+    buonDon16: price(2, 4, 2),
+    dalat4: price(2, 13, 0),
+    dalat16: price(2, 13, 2),
+    km4: kmLow(0),
+    km4max: price(1, 0, 0),
+    km16: kmLow(2),
+    km16max: price(1, 0, 2),
+    coach29: price(3, 2, 0),
+    coach45: price(3, 2, 1),
+  };
+}
+
 type BangGiaCardProps = {
   dict: Dictionary["pricing"];
   contactHref: string;
@@ -102,6 +149,19 @@ export function BangGiaCard({ dict, contactHref, locale }: BangGiaCardProps) {
       </section>
 
       <section className="max-w-6xl mx-auto px-6 pb-16 pt-12 mb-6">
+        {/* Answer-first summary: the figures a searcher (or an AI answer)
+            needs before the tables. */}
+        <div
+          className="bg-forest-50 border border-forest-100 rounded-2xl px-6 py-5 mb-10"
+          data-testid="price-summary"
+        >
+          <p className="font-bold text-forest-700 text-base mb-1">
+            {dict.summary.label}
+          </p>
+          <p className="text-gray-800 text-[15px] leading-relaxed">
+            {interpolate(dict.summary.body, summaryValues(dict.priceFormat, locale))}
+          </p>
+        </div>
         <div>
           <h2 className="text-2xl font-bold text-forest-600">
             {dict.intro.h2}

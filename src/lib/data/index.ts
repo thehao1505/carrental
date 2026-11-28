@@ -35,27 +35,8 @@ const vehicleImage: Record<VehicleId, string> = {
   limousine: "/images/thue-xe-limousine.webp",
 };
 
-/**
- * Daily price range (VND) per vehicle, matching the range quoted in each tldr
- * in ./car-rental.ts. Used by the Service schema offers on the detail pages and
- * by /llms-full.txt.
- *
- * Keyed by vehicle id, not by slug: the per-locale slugs all address the same
- * six vehicles, and a table per slug could drift out of step without anything
- * failing. `Record<VehicleId, …>` also makes a new vehicle without a price a
- * compile error.
- *
- * Prices stay in VND for every locale: that is the currency the service is
- * actually transacted in.
- */
-export const dailyPriceVND: Record<VehicleId, { low: number; high: number }> = {
-  "4-seat": { low: 800000, high: 1500000 },
-  "7-seat": { low: 1100000, high: 2200000 },
-  "16-seat": { low: 1800000, high: 3500000 },
-  "29-seat": { low: 3000000, high: 5500000 },
-  "45-seat": { low: 4500000, high: 8000000 },
-  limousine: { low: 1800000, high: 3500000 },
-};
+/** Daily price range per vehicle, read from /bang-gia; see ./vehicle-prices. */
+export { dailyPriceVND } from "./vehicle-prices";
 
 /**
  * Locale-scoped data accessors. Pages should use these rather than importing a
