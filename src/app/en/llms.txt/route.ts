@@ -27,6 +27,7 @@ export async function GET() {
     `- [Dak Lak tours](${url("tours", LOCALE)}): Private 1-day, 2D1N and 3D2N tour packages with a driver, from ${formatNumber(tourPrices.oneDay[0], LOCALE)} VND per vehicle`,
     `- [Dak Lak tourist car rental](${url("carRentalTravel", LOCALE)}): Sightseeing routes to Buon Don, Lak Lake and Dray Nur, priced per kilometre and per route`,
     `- [Central Highlands car rental](${url("carRentalHighlands", LOCALE)}): Routes from Buon Ma Thuot to Pleiku, Mang Den, Da Lat, Nha Trang, Quy Nhon, Tuy Hoa and Ho Chi Minh City, plus 3–4 day itineraries, priced per route`,
+    `- [Buon Ma Thuot airport transfer](${url("carRentalAirport", LOCALE)}): Fixed one-way fares from Buon Ma Thuot airport (BMV) to the city centre, Buon Don, Ea Kar, Gia Nghia and Pleiku; 4–45 seat vehicles with a driver, 24/7`,
     `- [Corporate car rental](${url("carRentalCorporate", LOCALE)}): Monthly, quarterly and annual contracts, 10% VAT invoices, staff shuttles and conference transport`,
     `- [About us](${url("about", LOCALE)}): Company background, values and service commitments`,
     `- [Contact](${url("contact", LOCALE)}): Phone, Zalo, email and office address`,

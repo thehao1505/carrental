@@ -60,6 +60,9 @@ export const bangGia = {
   coach: { airport: coachRow(0), perKm: coachRow(1), dayFrom: coachRow(2) },
 };
 
+/** Every airport-transfer row, in table order (the airport page lists them all). */
+export const airportRows: Triple[] = (priceTables[0] ?? []).map((_, r) => row(0, r));
+
 /** Column of a 4/7/16-seat price. */
 export type SeatColumn = 0 | 1 | 2;
 

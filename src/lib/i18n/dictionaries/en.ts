@@ -118,6 +118,7 @@ export const en = {
           { label: "All car rental services", href: p("carRental") },
           { label: "Dak Lak tourist car rental", href: p("carRentalTravel") },
           { label: "Central Highlands car rental", href: p("carRentalHighlands") },
+          { label: "Buon Ma Thuot airport transfer", href: p("carRentalAirport") },
           { label: "Corporate car rental", href: p("carRentalCorporate") },
           { label: "Dak Lak tours", href: p("tours") },
           {
@@ -208,7 +209,7 @@ export const en = {
           ["BMT Airport – M'Drak", "One way", "90km"],
           ["BMT Airport – Buon Don", "One way", "35km"],
           ["BMT Airport – Ea Sup or Ea H'leo", "One way", "80km"],
-          ["BMT Airport – Dak Mil, Dak Nong", "One way", "65km"],
+          ["BMT Airport – Dak Mil, Lam Dong (formerly Dak Nong)", "One way", "65km"],
           ["BMT Airport – Gia Nghia, Lam Dong (formerly Dak Nong)", "One way", "135km"],
           ["BMT Airport – Pleiku, Gia Lai", "One way", "180km"],
         ],

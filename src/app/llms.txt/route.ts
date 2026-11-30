@@ -36,6 +36,7 @@ export async function GET() {
     `- [Dịch vụ thuê xe](${url("carRental", LOCALE)}): Danh sách các dòng xe cho thuê`,
     `- [Thuê xe du lịch Đắk Lắk](${url("carRentalTravel", LOCALE)}): Landing page dịch vụ thuê xe du lịch Đắk Lắk`,
     `- [Thuê xe du lịch Tây Nguyên](${url("carRentalHighlands", LOCALE)}): Tuyến liên tỉnh từ Buôn Ma Thuột đi Pleiku, Măng Đen, Đà Lạt, Nha Trang, Quy Nhơn, Tuy Hòa, TP.HCM và lịch trình 3–4 ngày, có giá theo tuyến`,
+    `- [Đón sân bay Buôn Ma Thuột](${url("carRentalAirport", LOCALE)}): Xe đưa đón sân bay Buôn Ma Thuột (BMV) có tài xế, giá cố định 1 lượt về trung tâm và đi Buôn Đôn, Eakar, Gia Nghĩa, Pleiku; xe 4–45 chỗ, đặt 24/7`,
     `- [Thuê xe doanh nghiệp](${url("carRentalCorporate", LOCALE)}): Hợp đồng theo tháng/quý/năm, xuất hóa đơn VAT 10%, đưa đón nhân viên, hội nghị`,
     `- [Tour Đắk Lắk](${url("tours", LOCALE)}): Tour du lịch Đắk Lắk xe riêng có tài xế – 3 gói lịch trình từ ${tourFrom("oneDay", LOCALE)}/xe`,
     `- [Giới thiệu](${url("about", LOCALE)}): Thông tin về công ty DVDL Đại Dương Ban Mê`,

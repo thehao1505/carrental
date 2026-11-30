@@ -132,6 +132,7 @@ export const travelContent: Record<Locale, TravelContent> = {
       quoteHref: path("contact", "vi")!,
       links: [
         { href: path("carRentalHighlands", "vi")!, text: "Thuê xe du lịch Tây Nguyên" },
+        { href: path("carRentalAirport", "vi")!, text: "Đón sân bay Buôn Ma Thuột" },
         { href: path("carRental", "vi")!, text: "Xem tất cả dịch vụ thuê xe" },
         { href: path("pricing", "vi")!, text: "Bảng giá chi tiết" },
         { href: path("about", "vi")!, text: "Về DVDL Đại Dương Ban Mê" },
@@ -247,6 +248,7 @@ export const travelContent: Record<Locale, TravelContent> = {
       quoteHref: path("contact", "en")!,
       links: [
         { href: path("carRentalHighlands", "en")!, text: "Central Highlands car rental" },
+        { href: path("carRentalAirport", "en")!, text: "Buon Ma Thuot airport transfer" },
         { href: path("carRental", "en")!, text: "All car rental services" },
         { href: path("pricing", "en")!, text: "Full price list" },
         { href: path("about", "en")!, text: "About DVDL Đại Dương Ban Mê" },

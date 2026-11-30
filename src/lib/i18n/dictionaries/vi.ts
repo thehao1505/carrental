@@ -107,6 +107,7 @@ export const vi = {
           { label: "Thuê xe có tài xế", href: `${p("news")}/thue-xe-co-tai-xe` },
           { label: "Thuê xe du lịch Đắk Lắk", href: p("carRentalTravel") },
           { label: "Thuê xe du lịch Tây Nguyên", href: p("carRentalHighlands") },
+          { label: "Đón sân bay Buôn Ma Thuột", href: p("carRentalAirport") },
           {
             label: "Thuê xe 16 chỗ",
             href: carRentalPath("thue-xe-16-cho", "vi"),

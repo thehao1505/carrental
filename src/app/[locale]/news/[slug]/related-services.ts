@@ -42,6 +42,11 @@ const services = {
     label: "Thuê xe du lịch Tây Nguyên",
     blurb: "Đi Pleiku, Măng Đen, Đà Lạt, Nha Trang, có giá theo tuyến.",
   },
+  airport: {
+    href: path("carRentalAirport", vi) ?? "/",
+    label: "Đón sân bay Buôn Ma Thuột",
+    blurb: "Giá cố định 1 lượt, xe 4–45 chỗ, đón cả chuyến đêm.",
+  },
   tours: {
     href: path("tours", vi) ?? "/",
     label: "Tour Đắk Lắk xe riêng",
@@ -77,6 +82,7 @@ type ServiceKey = keyof typeof services;
  * editing this file.
  */
 const rules: { match: RegExp; services: ServiceKey[] }[] = [
+  { match: /san-bay|sân bay/, services: ["airport", "carRental", "pricing"] },
   { match: /cong-tac|công tác|doanh nghiệp/, services: ["corporate", "carRental", "pricing"] },
   { match: /7-cho|7 chỗ/, services: ["sevenSeat", "travel", "pricing"] },
   // Sightseeing, food and culture inside Dak Lak. Ahead of the inter-province

@@ -86,6 +86,14 @@ const STATIC_ROUTES: Array<{
     fallback: "2026-11-28",
   },
   {
+    key: "carRentalAirport",
+    files: [
+      "src/app/[locale]/car-rental/airport-transfer",
+      "src/features/bang-gia/price-tables.ts",
+    ],
+    fallback: "2026-11-30",
+  },
+  {
     key: "carRentalCorporate",
     files: ["src/app/[locale]/car-rental/corporate"],
     fallback: "2026-06-15",
