@@ -1,7 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import type { Dictionary } from "@/lib/i18n/types";
 import { interpolate } from "@/lib/i18n/interpolate";
+import { isBookingPath } from "@/lib/i18n/routes";
 
 interface FloatingContactButtonsProps {
   dict: Dictionary["floating"];
@@ -14,6 +16,9 @@ export default function FloatingContactButtons({
   phoneNumber = "0941437070",
   zaloNumber = "0941437070",
 }: FloatingContactButtonsProps) {
+  // The booking wizard carries Call and Zalo in its own bottom bar; floating
+  // buttons there would sit on top of the form's controls.
+  if (isBookingPath(usePathname())) return null;
   return (
     <div className="fixed bottom-24 right-5 flex flex-col items-end gap-3 z-50">
       {/* Phone Button */}

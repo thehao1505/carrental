@@ -350,6 +350,239 @@ export type Dictionary = {
     };
   };
 
+  /**
+   * The /dat-xe booking wizard. Amounts use `{amount}`; other runtime values
+   * use the placeholder named in each comment.
+   */
+  booking: {
+    h1: string;
+    lead: string;
+    /** Under the H1: "Prefer to talk? Call or message on Zalo". */
+    talkPrompt: string;
+    callCta: string;
+    zaloCta: string;
+    /** Short labels for the call / Zalo buttons in the wizard's bottom bar. */
+    callShort: string;
+    zaloShort: string;
+    steps: { trip: string; route: string; vehicle: string; contact: string };
+    /** "Step {n} of {total}". */
+    stepOf: string;
+    back: string;
+    next: string;
+    trip: {
+      heading: string;
+      typeLabel: string;
+      oneWay: string;
+      oneWayHint: string;
+      roundTrip: string;
+      roundTripHint: string;
+      startDate: string;
+      startTime: string;
+      endDate: string;
+      passengers: string;
+      paxLess: string;
+      paxMore: string;
+      errorStartDate: string;
+      errorEndDate: string;
+    };
+    route: {
+      heading: string;
+      lead: string;
+      mapLabel: string;
+      searchLabel: string;
+      searchPlaceholder: string;
+      search: string;
+      searching: string;
+      noResults: string;
+      searchError: string;
+      quickPicks: string;
+      quickGroups: { pickup: string; sight: string; province: string };
+      /** Timed itinerary. */
+      plan: {
+        /** "Day {n}". */
+        day: string;
+        pickupAt: string;
+        arriveAt: string;
+        /** "leaves {time}". */
+        departAt: string;
+        /** "Back at pick-up around {time}". */
+        backAt: string;
+        /** "{km} km · about {time} driving". */
+        leg: string;
+        /** Duration pieces: "{h} h", "{m} min". */
+        hours: string;
+        minutes: string;
+        stayLabel: string;
+        /** Labels keyed by minutes as a string. */
+        stayOptions: Record<string, string>;
+        arriveLabel: string;
+        arriveHint: string;
+        noteLabel: string;
+        notePlaceholder: string;
+        edit: string;
+        done: string;
+        ownTime: string;
+        timesNote: string;
+        /** Board column: "Day {n}" plus the date. */
+        startLabel: string;
+        emptyDay: string;
+        /** "From last night's stop: {km} km · about {time}". */
+        fromOvernight: string;
+        overnightAt: string;
+        endsHere: string;
+        moveToDay: string;
+        addToDay: string;
+        /** aria-label of a drag handle: "Drag {name}". */
+        dragHandle: string;
+        dragInstructions: string;
+        /** Screen-reader announcements; `{name}`, `{day}`. */
+        dragStart: string;
+        dragOver: string;
+        dragEnd: string;
+        dragCancel: string;
+        boardHint: string;
+      };
+      slots: {
+        pickupLabel: string;
+        pickupEmpty: string;
+        destLabel: string;
+        destEmpty: string;
+        addDest: string;
+        addAnother: string;
+        change: string;
+        /** "Leave {date} at {time}". */
+        leave: string;
+        serviceLabel: string;
+        withCar: string;
+        withCarHint: string;
+        dropPick: string;
+        dropPickHint: string;
+        returnTime: string;
+        detailedPrompt: string;
+        detailedCta: string;
+        simpleCta: string;
+      };
+      picker: {
+        pickupTitle: string;
+        destTitle: string;
+        /** "Add a stop to {day}". */
+        dayTitle: string;
+        close: string;
+        onMap: string;
+        onMapPickup: string;
+        onMapDest: string;
+        cancel: string;
+      };
+      mapExpand: string;
+      mapCollapse: string;
+      /** Too many places for the time booked. `{drive}`, `{busy}`, `{end}`, `{days}`. */
+      dense: {
+        simpleBusy: string;
+        simpleImpossible: string;
+        dayBusy: string;
+        dayImpossible: string;
+        boardImpossible: string;
+        nextDay: string;
+        addDay: string;
+      };
+      nearby: {
+        label: string;
+        food: string;
+        hotel: string;
+        sight: string;
+        loading: string;
+        empty: string;
+        error: string;
+        /** aria-label: "Add {name} after this stop". */
+        add: string;
+        close: string;
+        source: string;
+      };
+      pickup: string;
+      /** "Stop {n}". */
+      stop: string;
+      backToPickup: string;
+      emptyPickup: string;
+      emptyStop: string;
+      moveUp: string;
+      moveDown: string;
+      remove: string;
+      /** Name for a point tapped on the map when no address is found. */
+      pinnedPoint: string;
+      maxPoints: string;
+      calculating: string;
+      /** "{km} km · about {hours} h driving". */
+      distance: string;
+      approximate: string;
+      errorPoints: string;
+    };
+    vehicle: {
+      heading: string;
+      lead: string;
+      /** "Up to {n} passengers". */
+      capacity: string;
+      tooSmall: string;
+      suggested: string;
+      others: string;
+      /** Heading above vehicles with fewer seats than the group: `{n}` passengers. */
+      smaller: string;
+      names: Record<string, string>;
+      errorVehicle: string;
+    };
+    contact: {
+      heading: string;
+      lead: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      phoneLabel: string;
+      phonePlaceholder: string;
+      emailLabel: string;
+      emailPlaceholder: string;
+      oneOfHint: string;
+      noteLabel: string;
+      notePlaceholder: string;
+      consent: string;
+      consentLink: string;
+      submit: string;
+      submitting: string;
+      errorName: string;
+      errorMissing: string;
+      errorPhone: string;
+      errorEmail: string;
+      errorSend: string;
+    };
+    summary: {
+      heading: string;
+      tripType: string;
+      dates: string;
+      /** "{days} days". */
+      days: string;
+      route: string;
+      distance: string;
+      vehicle: string;
+      passengers: string;
+      estimate: string;
+      estimateEmpty: string;
+      /** "Estimate for a {vehicle}". */
+      estimateFor: string;
+      disclaimerShort: string;
+      /** The "this is only an estimate" note, always beside the price. */
+      disclaimer: string;
+      includes: string;
+      notSet: string;
+    };
+    /** "{amount}đ" / "{amount} VND". */
+    priceFormat: string;
+    /** Compact range for narrow screens, in millions: "{low} – {high} triệu". */
+    priceRangeShort: string;
+    success: {
+      heading: string;
+      body: string;
+      urgent: string;
+      again: string;
+    };
+  };
+
   carRentalDetail: {
     back: string;
     tldrLabel: string;

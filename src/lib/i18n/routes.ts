@@ -31,6 +31,7 @@ export const routePaths = {
     en: "/en/car-rental/corporate",
   },
   pricing: { vi: "/bang-gia", en: "/en/pricing" },
+  booking: { vi: "/dat-xe", en: "/en/booking" },
   about: { vi: "/gioi-thieu", en: "/en/about" },
   contact: { vi: "/lien-he", en: "/en/contact" },
   tours: { vi: "/tour-dak-lak", en: "/en/dak-lak-tours" },
@@ -97,6 +98,12 @@ export function carRentalSlugPair(
 ): Record<Locale, string> | null {
   const id = vehicleIdFromSlug(slug, locale);
   return id ? carRentalSlugs[id] : null;
+}
+
+/** Whether `pathname` is the booking wizard (/dat-xe, /en/booking) in any locale. */
+export function isBookingPath(pathname: string | null): boolean {
+  const clean = (pathname ?? "").replace(/\/+$/, "");
+  return locales.some((l) => routePaths.booking[l] === clean) || clean === "/vi/booking";
 }
 
 /** Path for a route in a locale, or `null` when untranslated. */

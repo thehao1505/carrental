@@ -31,7 +31,8 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline' ${googleTagHosts}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  `img-src 'self' data: blob: https://cdn.sanity.io ${googleTagHosts}`,
+  // OpenStreetMap tiles for the booking map (/dat-xe).
+  `img-src 'self' data: blob: https://cdn.sanity.io https://tile.openstreetmap.org ${googleTagHosts}`,
   "frame-src https://www.google.com https://maps.google.com https://www.googletagmanager.com https://td.doubleclick.net",
   `connect-src 'self' https://*.sanity.io ${googleTagHosts}`,
   "object-src 'none'",
@@ -41,6 +42,8 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // `next dev` only: let other machines on the tailnet load dev assets/HMR.
+  allowedDevOrigins: ["100.73.22.78", "tridentitys-macbook-air-1", "tridentitys-macbook-air-1.tail7dcd41.ts.net"],
   async redirects() {
     return [
       {

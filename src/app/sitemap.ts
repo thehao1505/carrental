@@ -63,6 +63,11 @@ const STATIC_ROUTES: Array<{
 }> = [
   { key: "home", files: ["src/app/[locale]/page.tsx"], fallback: "2026-06-07" },
   { key: "pricing", files: ["src/app/[locale]/pricing"], fallback: "2026-06-08" },
+  {
+    key: "booking",
+    files: ["src/app/[locale]/booking", "src/features/dat-xe"],
+    fallback: "2026-12-06",
+  },
   { key: "about", files: ["src/app/[locale]/about"], fallback: "2026-06-08" },
   { key: "contact", files: ["src/app/[locale]/contact"], fallback: "2026-05-08" },
   { key: "news", files: ["src/app/[locale]/news"], fallback: "2026-06-08" },
