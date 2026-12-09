@@ -43,7 +43,8 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   // Local dev database (src/db/client.ts). Loads WASM at runtime, so keep it out of the bundle.
-  serverExternalPackages: ["@electric-sql/pglite"],
+  // postgres: the Supabase driver. Bundled, the proxy picks its edge build and hangs.
+  serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   // `next dev` only: let other machines on the tailnet load dev assets/HMR.
   allowedDevOrigins: ["100.73.22.78", "100.82.125.107", "tridentitys-macbook-air", "192.168.1.3", "tridentitys-macbook-air-1", "tridentitys-macbook-air-1.tail7dcd41.ts.net"],
   async redirects() {

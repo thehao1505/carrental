@@ -8,7 +8,7 @@
  * For Supabase, the direct or session-mode URL (port 5432) is the safer
  * choice for migrations; the app itself uses the transaction pooler (6543).
  */
-import { isNeonUrl } from "../src/db/client";
+import { isNeonUrl, sslFor } from "../src/db/client";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -22,7 +22,7 @@ async function main() {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");
-    const client = postgres(url, { prepare: false, max: 1 });
+    const client = postgres(url, { prepare: false, max: 1, ...sslFor(url) });
     await migrate(drizzle(client), { migrationsFolder: "drizzle" });
     await client.end();
   }

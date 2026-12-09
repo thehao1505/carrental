@@ -17,6 +17,10 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export const isNeonUrl = (url: string) => /\.neon\.tech\b/.test(url);
 
+/** Supabase accepts plain connections; always encrypt unless the URL says otherwise. */
+export const sslFor = (url: string) =>
+  /supabase\.(com|co)\b/.test(url) && !/[?&]sslmode=/.test(url) ? { ssl: "require" as const } : {};
+
 const globalForDb = globalThis as unknown as { __db?: Promise<Db> };
 
 async function connect(): Promise<Db> {
@@ -30,7 +34,7 @@ async function connect(): Promise<Db> {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
     // A few connections per serverless instance; the Supabase pooler multiplexes them.
-    return drizzle(postgres(url, { prepare: false, max: 3 }), { schema }) as unknown as Db;
+    return drizzle(postgres(url, { prepare: false, max: 3, ...sslFor(url) }), { schema }) as unknown as Db;
   }
 
   if (process.env.NODE_ENV === "production" && !process.env.ALLOW_PGLITE) {
