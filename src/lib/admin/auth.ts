@@ -1,11 +1,28 @@
 import "server-only";
+import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getDb, schema } from "@/db";
 import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession, type SessionPayload } from "./session-token";
 
+/**
+ * The signed cookie, checked against the database: the account must still
+ * exist, and the cookie must be newer than the last password change, so
+ * changing the password signs out every other device. The proxy only checks
+ * the signature; this is the real gate.
+ */
 export async function getSession(): Promise<SessionPayload | null> {
   const store = await cookies();
-  return verifySession(store.get(SESSION_COOKIE)?.value);
+  const session = await verifySession(store.get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  const db = await getDb();
+  const [user] = await db
+    .select({ name: schema.users.name, changedAt: schema.users.passwordChangedAt })
+    .from(schema.users)
+    .where(eq(schema.users.id, session.uid))
+    .limit(1);
+  if (!user || session.iat < Math.floor(user.changedAt.getTime() / 1000)) return null;
+  return { uid: session.uid, name: user.name };
 }
 
 /**

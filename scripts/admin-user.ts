@@ -33,7 +33,7 @@ async function main() {
   if (existing) {
     await db
       .update(users)
-      .set({ passwordHash, ...(nameParts.length ? { name: nameParts.join(" ") } : {}) })
+      .set({ passwordHash, passwordChangedAt: new Date(), ...(nameParts.length ? { name: nameParts.join(" ") } : {}) })
       .where(eq(users.id, existing.id));
     console.log(`Password reset for ${normalized}`);
   } else {

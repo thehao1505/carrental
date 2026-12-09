@@ -9,6 +9,7 @@ export const SESSION_COOKIE = "admin_session";
 export const SESSION_DAYS = 30;
 
 export type SessionPayload = { uid: number; name: string };
+export type VerifiedSession = SessionPayload & { /** Issued-at, in seconds. */ iat: number };
 
 function secret(): Uint8Array {
   const value = process.env.AUTH_SECRET;
@@ -29,12 +30,12 @@ export async function signSession(payload: SessionPayload): Promise<string> {
     .sign(secret());
 }
 
-export async function verifySession(token: string | undefined): Promise<SessionPayload | null> {
+export async function verifySession(token: string | undefined): Promise<VerifiedSession | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
-    if (typeof payload.uid !== "number" || typeof payload.name !== "string") return null;
-    return { uid: payload.uid, name: payload.name };
+    if (typeof payload.uid !== "number" || typeof payload.name !== "string" || typeof payload.iat !== "number") return null;
+    return { uid: payload.uid, name: payload.name, iat: payload.iat };
   } catch {
     return null;
   }

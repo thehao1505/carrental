@@ -22,6 +22,8 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   /** scrypt$<salt hex>$<hash hex>, see src/lib/admin/password.ts */
   passwordHash: text("password_hash").notNull(),
+  /** Sessions issued before this moment are rejected (see src/lib/admin/auth.ts). */
+  passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
