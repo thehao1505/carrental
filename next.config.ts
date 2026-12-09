@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
   // Local dev database (src/db/client.ts). Loads WASM at runtime, so keep it out of the bundle.
   serverExternalPackages: ["@electric-sql/pglite"],
   // `next dev` only: let other machines on the tailnet load dev assets/HMR.
-  allowedDevOrigins: ["100.73.22.78", "tridentitys-macbook-air-1", "tridentitys-macbook-air-1.tail7dcd41.ts.net"],
+  allowedDevOrigins: ["100.73.22.78", "100.82.125.107", "tridentitys-macbook-air", "192.168.1.3", "tridentitys-macbook-air-1", "tridentitys-macbook-air-1.tail7dcd41.ts.net"],
   async redirects() {
     return [
       {

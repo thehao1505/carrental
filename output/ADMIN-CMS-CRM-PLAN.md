@@ -74,7 +74,16 @@ Trạng thái đơn: Mới → Đã liên hệ → Đã báo giá → Đã chố
 - [ ] Bỏ `cdn.sanity.io` khỏi `next.config.ts` sau khi chắc chắn mọi ảnh đã nằm trên Blob
 - [ ] Cập nhật Chính sách bảo mật: web giờ lưu thông tin khách (Nghị định 13/2023)
 
-## Các bước deploy
+## Dùng Supabase thay Neon
+Code tự nhận loại database: URL có `neon.tech` thì dùng driver của Neon, còn lại (Supabase) dùng `postgres-js`.
+1. supabase.com → New project, chọn vùng **Southeast Asia (Singapore)**, đặt mật khẩu database.
+2. Bấm **Connect** → copy 2 chuỗi:
+   - **Transaction pooler** (cổng 6543) → biến `DATABASE_URL` trên Vercel (Production + Preview)
+   - **Session pooler** (cổng 5432) → chỉ dùng một lần để chạy `npm run db:migrate`
+3. Ảnh vẫn để trên Vercel Blob (Storage → Blob → Connect), không cần Supabase Storage.
+4. Gói Free: 500 MB database. Project sẽ bị tạm dừng nếu không có truy cập nào trong 7 ngày; web có khách vào thường xuyên thì không bị.
+
+## Các bước deploy (Neon)
 1. Vercel → Storage → tạo **Neon Postgres** (chọn vùng Singapore) và **Blob**, rồi gắn vào project.
    Vercel sẽ tự thêm `DATABASE_URL` và `BLOB_READ_WRITE_TOKEN`.
 2. Thêm biến `AUTH_SECRET` (chuỗi ngẫu nhiên, tạo bằng `openssl rand -base64 32`) cho Production và Preview.

@@ -4,8 +4,10 @@ import * as schema from "./schema";
 /**
  * One database handle for the whole app.
  *
- * Production (and any machine with DATABASE_URL) talks to Neon Postgres over
- * HTTP, which suits serverless functions: no connection pool to exhaust.
+ * With DATABASE_URL set, it connects to that Postgres: Neon URLs go over
+ * Neon's HTTP driver; anything else (Supabase, plain Postgres) over
+ * postgres-js. For Supabase on Vercel use the pooler URL in transaction mode
+ * (port 6543); prepared statements are off because that pooler can't keep them.
  * Local development without DATABASE_URL runs PGlite, an in-process Postgres
  * stored in .data/pglite, and applies the migrations in drizzle/ on start, so
  * `npm run dev` works with no setup at all.
@@ -13,14 +15,22 @@ import * as schema from "./schema";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
+export const isNeonUrl = (url: string) => /\.neon\.tech\b/.test(url);
+
 const globalForDb = globalThis as unknown as { __db?: Promise<Db> };
 
 async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const { neon } = await import("@neondatabase/serverless");
-    const { drizzle } = await import("drizzle-orm/neon-http");
-    return drizzle(neon(url), { schema }) as unknown as Db;
+    if (isNeonUrl(url)) {
+      const { neon } = await import("@neondatabase/serverless");
+      const { drizzle } = await import("drizzle-orm/neon-http");
+      return drizzle(neon(url), { schema }) as unknown as Db;
+    }
+    const { default: postgres } = await import("postgres");
+    const { drizzle } = await import("drizzle-orm/postgres-js");
+    // A few connections per serverless instance; the Supabase pooler multiplexes them.
+    return drizzle(postgres(url, { prepare: false, max: 3 }), { schema }) as unknown as Db;
   }
 
   if (process.env.NODE_ENV === "production" && !process.env.ALLOW_PGLITE) {
