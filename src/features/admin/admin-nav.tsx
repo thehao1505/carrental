@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, Inbox, Users } from "lucide-react";
+import { BarChart3, FileText, Inbox, Users } from "lucide-react";
 
 const items = [
   { href: "/admin/leads", label: "Đơn & yêu cầu", icon: Inbox },
   { href: "/admin/customers", label: "Khách hàng", icon: Users },
   { href: "/admin/posts", label: "Bài viết", icon: FileText },
+  { href: "/admin/analytics", label: "Thống kê", icon: BarChart3 },
 ];
 
 export function AdminNav() {

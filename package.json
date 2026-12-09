@@ -11,7 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts",
     "admin:user": "tsx --env-file-if-exists=.env scripts/admin-user.ts",
-    "posts:import-sanity": "tsx --env-file-if-exists=.env scripts/import-sanity.ts"
+    "posts:import-sanity": "tsx --env-file-if-exists=.env scripts/import-sanity.ts",
+    "db:seed-demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
