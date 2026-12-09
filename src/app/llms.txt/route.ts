@@ -1,23 +1,18 @@
-import { client } from "@/sanity/client";
+import { getPublishedPosts } from "@/lib/posts/queries";
 import { getCarRentalData } from "@/lib/data";
 import { carRentalUrl, siteUrl, url } from "@/lib/i18n/routes";
 import { tourFrom } from "@/app/[locale]/dak-lak-tours/tour-prices";
 
 const LOCALE = "vi" as const;
 
-const POSTS_QUERY = `*[_type == "post" && defined(slug.current)] | order(publishedAt desc) {
-  "slug": slug.current,
-  title
-}`;
-
 export const revalidate = 3600;
 
 export async function GET() {
   let posts: { slug: string; title: string }[] = [];
   try {
-    posts = await client.fetch(POSTS_QUERY);
+    posts = await getPublishedPosts(0, 1000);
   } catch {
-    // fallback to empty if Sanity unavailable
+    // fallback to empty if the database is unavailable
   }
 
   const vehicles = getCarRentalData(LOCALE);

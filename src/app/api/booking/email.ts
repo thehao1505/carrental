@@ -45,6 +45,8 @@ export type BookingEmail = {
   mapsUrl: string;
   note: string;
   receivedAt: string;
+  /** The lead in /admin, when it was saved. */
+  adminUrl?: string;
 };
 
 const C = {
@@ -164,6 +166,7 @@ export function bookingEmailHtml(d: BookingEmail): string {
     d.phone ? button(`tel:${digits}`, `Gọi ${escapeHtml(d.phone)}`, true) : "",
     d.phone ? button(`https://zalo.me/${digits}`, "Nhắn Zalo", false) : "",
     d.email ? button(`mailto:${escapeHtml(d.email)}`, "Trả lời email", false) : "",
+    d.adminUrl ? button(d.adminUrl, "Mở trong quản trị", false) : "",
   ].join("");
 
   const details = [
@@ -262,6 +265,7 @@ export function bookingEmailText(d: BookingEmail): string {
     d.note ? `\nGhi chú: ${d.note}` : "",
     "",
     `Nhận lúc ${d.receivedAt}`,
+    d.adminUrl ? `Quản trị: ${d.adminUrl}` : "",
   ];
   return lines.filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
 }

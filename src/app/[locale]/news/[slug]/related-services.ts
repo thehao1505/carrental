@@ -6,7 +6,7 @@ import { carRentalPath, carRentalSlugs, path } from "@/lib/i18n";
  * Blog posts are what earns links and visits, while the service pages are what
  * should rank for "thuê xe du lịch …". Each article therefore links to the two
  * or three service pages its topic leads to, with the target keyword in the
- * link text. In-body links written in Sanity are worth more and should still be
+ * link text. In-body links written in the post editor are worth more and should still be
  * added; this block guarantees a baseline for every post, including new ones.
  *
  * Article bodies are Vietnamese-only (see content.vi.tsx), so these are too,

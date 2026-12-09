@@ -1,17 +1,14 @@
 // Content and metadata for the vi news listing, lifted verbatim from the
 // old src/app/tin-tuc/page.tsx route.
 //
-// Article bodies come from Sanity and exist only in Vietnamese, so `news` sits
+// Article bodies come from /admin and exist only in Vietnamese, so `news` sits
 // in `hreflangExcluded` and these two files are not translations of each other.
 // See F4-F6 in output/I18N-TODO.md.
 
-import { type SanityDocument } from "next-sanity";
 import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { client } from "@/sanity/client";
-import imageUrlBuilder from "@sanity/image-url";
-import type { SanityImageSource } from "@sanity/image-url";
+import { countPublishedPosts, getPublishedPosts } from "@/lib/posts/queries";
 import Pagination from "@/components/Pagination";
 import {
   alternates,
@@ -23,26 +20,6 @@ import {
 
 const LOCALE = "vi" as const;
 const POSTS_PER_PAGE = 9;
-
-const POSTS_QUERY = `*[
-  _type == "post"
-  && defined(slug.current)
-]|order(publishedAt desc)[$start...$end]{_id, title, slug, publishedAt, image, excerpt}`;
-
-const COUNT_QUERY = `count(*[_type == "post" && defined(slug.current)])`;
-
-const ALL_POSTS_FOR_SCHEMA_QUERY = `*[
-  _type == "post"
-  && defined(slug.current)
-]|order(publishedAt desc){title, slug, publishedAt, excerpt}`;
-
-const options = { next: { revalidate: 30 } };
-
-const { projectId, dataset } = client.config();
-const urlFor = (source: SanityImageSource) =>
-  projectId && dataset
-    ? imageUrlBuilder({ projectId, dataset }).image(source)
-    : null;
 
 const BASE_PATH = routePaths.news.vi;
 
@@ -115,12 +92,11 @@ export default async function Content({
   const { page } = await searchParams;
   const currentPage = Math.max(1, parseInt(page || "1", 10) || 1);
   const start = (currentPage - 1) * POSTS_PER_PAGE;
-  const end = start + POSTS_PER_PAGE;
 
   const [posts, totalCount, allPostsForSchema] = await Promise.all([
-    client.fetch<SanityDocument[]>(POSTS_QUERY, { start, end }, options),
-    client.fetch<number>(COUNT_QUERY, {}, options),
-    client.fetch<SanityDocument[]>(ALL_POSTS_FOR_SCHEMA_QUERY, {}, options),
+    getPublishedPosts(start, POSTS_PER_PAGE),
+    countPublishedPosts(),
+    getPublishedPosts(0, 1000),
   ]);
 
   const totalPages = Math.ceil(totalCount / POSTS_PER_PAGE);
@@ -138,7 +114,7 @@ export default async function Content({
     blogPost: allPostsForSchema.map((p) => ({
       "@type": "BlogPosting",
       headline: p.title,
-      url: `${siteUrl}${BASE_PATH}/${p.slug?.current}`,
+      url: `${siteUrl}${BASE_PATH}/${p.slug}`,
       datePublished: p.publishedAt,
       ...(p.excerpt ? { description: p.excerpt } : {}),
     })),
@@ -154,7 +130,7 @@ export default async function Content({
     itemListElement: allPostsForSchema.map((p, idx) => ({
       "@type": "ListItem",
       position: idx + 1,
-      url: `${siteUrl}${BASE_PATH}/${p.slug?.current}`,
+      url: `${siteUrl}${BASE_PATH}/${p.slug}`,
       name: p.title,
     })),
   };
@@ -195,14 +171,12 @@ export default async function Content({
       <section className="max-w-5xl mx-auto px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {posts.map((post) => {
-            const imageUrl = post.image
-              ? urlFor(post.image)?.width(800).height(480).auto("format").url()
-              : null;
+            const imageUrl = post.coverUrl;
 
             return (
               <Link
-                key={post._id}
-                href={`${BASE_PATH}/${post.slug.current}`}
+                key={post.id}
+                href={`${BASE_PATH}/${post.slug}`}
                 className="border rounded-xl shadow-sm overflow-hidden bg-white hover:shadow-md motion-safe:hover:scale-105 transition-all duration-300"
               >
                 {imageUrl ? (

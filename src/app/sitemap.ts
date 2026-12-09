@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
-import { client } from "@/sanity/client";
+import { getDb, schema } from "@/db";
+import { and, eq, lte, sql } from "drizzle-orm";
 import type { MetadataRoute } from "next";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
 import {
@@ -13,12 +14,6 @@ import {
 } from "@/lib/i18n/routes";
 
 const siteUrl = "https://www.dvdldaiduong.com";
-
-const POSTS_SITEMAP_QUERY = `*[_type == "post" && defined(slug.current)]{
-  "slug": slug.current,
-  publishedAt,
-  _updatedAt
-}`;
 
 const repoRoot = process.cwd();
 const dateCache = new Map<string, string | null>();
@@ -198,19 +193,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let postUrls: MetadataRoute.Sitemap = [];
   try {
-    const posts = await client.fetch<
-      { slug: string; publishedAt?: string; _updatedAt?: string }[]
-    >(POSTS_SITEMAP_QUERY, {}, { next: { revalidate: 3600 } });
+    const db = await getDb();
+    const { posts: postsTable } = schema;
+    const posts = await db
+      .select({ slug: postsTable.slug, publishedAt: postsTable.publishedAt, updatedAt: postsTable.updatedAt })
+      .from(postsTable)
+      .where(and(eq(postsTable.status, "published"), lte(postsTable.publishedAt, sql`now()`)));
 
     postUrls = posts.map((post) => ({
       url: `${siteUrl}${routePaths.news.vi}/${post.slug}`,
       lastModified:
-        toYmd(post._updatedAt) ??
-        toYmd(post.publishedAt) ??
+        toYmd(post.updatedAt.toISOString()) ??
+        toYmd(post.publishedAt?.toISOString()) ??
         new Date().toISOString().split("T")[0],
     }));
   } catch {
-    // fallback: don't crash if Sanity is unavailable
+    // fallback: don't crash if the database is unavailable
   }
 
   const carRentalUrls = await getCarRentalUrls();

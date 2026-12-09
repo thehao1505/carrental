@@ -7,7 +7,8 @@ import {
   toPublicPath,
 } from "@/lib/i18n/routes";
 import { defaultLocale } from "@/lib/i18n/config";
-import { postExists } from "@/sanity/post-slugs";
+import { postExists } from "@/lib/posts/slugs";
+import { SESSION_COOKIE, verifySession } from "@/lib/admin/session-token";
 
 /**
  * Rewrite target for URLs that aren't pages. Folders prefixed with `_` are
@@ -27,7 +28,7 @@ function isNonPageRequest(pathname: string): boolean {
   );
 }
 
-/** An article URL whose slug no post in Sanity has. */
+/** An article URL whose slug no published post has. */
 async function isUnknownArticle(pathname: string): Promise<boolean> {
   const slug = newsArticleSlug(pathname);
   if (slug === null) return false;
@@ -45,6 +46,23 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
 
   const { pathname } = request.nextUrl;
+
+  // The staff area sits outside the locale routing. Anyone without a valid
+  // session goes to the login page; pages and actions check again themselves.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const isLogin = pathname === "/admin/login";
+    const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
+    if (!session && !isLogin) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/login";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
 
   // The default locale is served without a URL prefix, and its paths are
   // Vietnamese while the app tree is keyed by the English segment names. Map

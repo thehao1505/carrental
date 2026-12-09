@@ -38,7 +38,7 @@ export const routePaths = {
   privacyPolicy: { vi: "/chinh-sach-bao-mat", en: "/en/privacy-policy" },
   shippingPolicy: { vi: "/chinh-sach-van-chuyen", en: "/en/booking-policy" },
   // The listing page has an English shell, but every article body comes from
-  // Sanity and is Vietnamese-only (posts have no `language` field). See
+  // /admin and is Vietnamese-only (posts have no `language` field). See
   // `hreflangExcluded` below for why this pair is kept out of hreflang.
   news: { vi: "/tin-tuc", en: "/en/news" },
 } as const satisfies Record<string, Record<Locale, string | null>>;
@@ -271,8 +271,8 @@ export function toInternalPath(pathname: string): string | null {
  * a locale and only 404s from inside the page via notFound(), which Next
  * renders as a client-side error shell with no server-rendered content.
  *
- * News article slugs live in Sanity, so any single segment under the news base
- * counts as published here; src/proxy.ts checks the slug itself against Sanity
+ * News article slugs live in the database, so any single segment under the news base
+ * counts as published here; src/proxy.ts checks the slug itself against the database
  * (see newsArticleSlug).
  */
 export function isPublishedPath(pathname: string): boolean {
@@ -298,7 +298,7 @@ export function isPublishedPath(pathname: string): boolean {
  * The article slug `pathname` addresses, e.g. "abc" for /tin-tuc/abc, or `null`
  * when it isn't an article URL.
  *
- * Articles exist in the default locale only: posts in Sanity have no `language`
+ * Articles exist in the default locale only: posts have no `language`
  * field, and the English news listing links straight at the Vietnamese article
  * URLs. So /en/news/<slug> is never an article URL.
  */

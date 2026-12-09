@@ -24,6 +24,8 @@ const eslintConfig = [
     // exception (e.g. the brand name, or text only staff read) takes an
     // eslint-disable comment saying why.
     files: ["src/features/**/*.{ts,tsx}"],
+    // The staff area (/admin) is Vietnamese-only and never renders on a locale page.
+    ignores: ["src/features/admin/**"],
     rules: {
       "no-restricted-syntax": [
         "error",

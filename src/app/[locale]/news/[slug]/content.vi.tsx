@@ -1,45 +1,26 @@
 // The Vietnamese article page, lifted verbatim from the old
 // src/app/tin-tuc/[slug] route.
 //
-// There is no English counterpart: posts come from Sanity with no `language`
-// field, so every article body is Vietnamese. /en/news/<slug> 404s rather than
+// There is no English counterpart: posts (managed in /admin) have no
+// `language` field, so every article body is Vietnamese. /en/news/<slug> 404s rather than
 // serving Vietnamese prose under an English URL — see page.tsx.
 
-import React from "react";
-import { PortableText, type SanityDocument } from "next-sanity";
-import imageUrlBuilder from "@sanity/image-url";
-import type { SanityImageSource } from "@sanity/image-url";
-import { client } from "@/sanity/client";
 import Link from "next/link";
 import Image from "next/image";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { generateBreadcrumb } from "@/lib/schema";
+import { getOtherPosts, getPostBySlug } from "@/lib/posts/queries";
+import { PostBody } from "@/features/tin-tuc/post-body";
 import { relatedServices } from "./related-services";
 
-/** Byline for every post until Sanity carries a per-post author. */
+/** Byline for every post until posts carry a per-post author. */
 const AUTHOR_NAME = "Luke Nguyễn";
-
-const POST_QUERY = `*[_type == "post" && slug.current == $slug][0]{
-  _id, title, slug, publishedAt, _updatedAt, image, excerpt, body,
-  "categories": categories[]->title
-}`;
-
-const RELATED_QUERY = `*[_type == "post" && slug.current != $slug && defined(slug.current)]
-  {_id, title, slug, publishedAt, image, excerpt}`;
 
 function pickRandom<T>(arr: T[], n: number): T[] {
   const shuffled = [...arr].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, n);
 }
-
-const { projectId, dataset } = client.config();
-const urlFor = (source: SanityImageSource) =>
-  projectId && dataset
-    ? imageUrlBuilder({ projectId, dataset }).image(source)
-    : null;
-
-const options = { next: { revalidate: 30 } };
 
 const siteUrl = "https://www.dvdldaiduong.com";
 
@@ -49,11 +30,7 @@ export async function buildMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const resolvedParams = await params;
-  const post = await client.fetch<SanityDocument>(
-    POST_QUERY,
-    resolvedParams,
-    options,
-  );
+  const post = await getPostBySlug(resolvedParams.slug);
 
   if (!post) {
     return {
@@ -61,9 +38,7 @@ export async function buildMetadata({
     };
   }
 
-  const postImageUrl = post.image
-    ? urlFor(post.image)?.width(1200).height(630).auto("format").url()
-    : null;
+  const postImageUrl = post.coverUrl;
 
   const canonicalUrl = `${siteUrl}/tin-tuc/${resolvedParams.slug}`;
 
@@ -73,7 +48,6 @@ export async function buildMetadata({
       post.excerpt ||
       "Khám phá hành trình du lịch cùng DVDL Đại Dương Ban Mê - chuyên tour nội địa, thuê xe đời mới.",
     keywords: [
-      ...(post.categories || []),
       "DVDL Đại Dương Ban Mê",
       "du lịch Đắk Lắk",
       "cẩm nang du lịch Buôn Ma Thuột",
@@ -90,7 +64,7 @@ export async function buildMetadata({
       locale: "vi_VN",
       type: "article",
       publishedTime: post.publishedAt,
-      modifiedTime: post._updatedAt,
+      modifiedTime: post.updatedAt,
       images: [
         postImageUrl
           ? {
@@ -125,29 +99,22 @@ export default async function Content({
 }) {
   const resolvedParams = await params;
   const [post, allRelated] = await Promise.all([
-    client.fetch<SanityDocument>(POST_QUERY, resolvedParams, options),
-    client.fetch<SanityDocument[]>(RELATED_QUERY, resolvedParams, options),
+    getPostBySlug(resolvedParams.slug),
+    getOtherPosts(resolvedParams.slug),
   ]);
   const relatedPosts = pickRandom(allRelated, 4);
 
   if (!post) return notFound();
 
-  const postImageUrl = post.image
-    ? urlFor(post.image)
-        ?.width(1600)
-        .height(800)
-        .quality(85)
-        .auto("format")
-        .url()
-    : null;
+  const postImageUrl = post.coverUrl;
 
   // Shown only when the post was edited on a later day than it went out, so
   // the line means something when it appears.
   const publishedDay = post.publishedAt
     ? new Date(post.publishedAt).toLocaleDateString("vi-VN")
     : null;
-  const updatedDay = post._updatedAt
-    ? new Date(post._updatedAt).toLocaleDateString("vi-VN")
+  const updatedDay = post.updatedAt
+    ? new Date(post.updatedAt).toLocaleDateString("vi-VN")
     : null;
   const updatedLabel =
     updatedDay && updatedDay !== publishedDay ? updatedDay : null;
@@ -158,11 +125,9 @@ export default async function Content({
     "@type": "Article",
     headline: post.title,
     description: post.excerpt || "",
-    image: postImageUrl
-      ? [urlFor(post.image)?.width(1200).height(630).url()]
-      : [`${siteUrl}/og-image.jpg`],
+    image: postImageUrl ? [postImageUrl] : [`${siteUrl}/og-image.jpg`],
     datePublished: post.publishedAt,
-    dateModified: post._updatedAt || post.publishedAt,
+    dateModified: post.updatedAt || post.publishedAt,
     author: {
       "@type": "Person",
       name: AUTHOR_NAME,
@@ -189,82 +154,6 @@ export default async function Content({
     { name: "Tin Tức", url: `${siteUrl}/tin-tuc` },
     { name: post.title, url: `${siteUrl}/tin-tuc/${resolvedParams.slug}` },
   ]);
-
-  // Custom components cho PortableText — heading, blockquote, list, ảnh trong body
-  const portableTextComponents = {
-    types: {
-      image: ({ value }: { value: SanityImageSource & { alt?: string } }) => {
-        const imgUrl = urlFor(value)
-          ?.width(1400)
-          .quality(85)
-          .auto("format")
-          .url();
-        if (!imgUrl) return null;
-        return (
-          <div className="my-6">
-            <Image
-              src={imgUrl}
-              alt={(value as { alt?: string }).alt || "Ảnh minh hoạ"}
-              width={1400}
-              height={788}
-              sizes="(max-width: 768px) 100vw, 768px"
-              className="rounded-xl w-full h-auto object-cover"
-            />
-          </div>
-        );
-      },
-    },
-    block: {
-      h1: ({ children }: { children?: React.ReactNode }) => (
-        <h2 className="text-3xl font-bold text-forest-700 mt-8 mb-4">
-          {children}
-        </h2>
-      ),
-      h2: ({ children }: { children?: React.ReactNode }) => (
-        <h2 className="text-2xl font-bold text-forest-600 mt-7 mb-3">
-          {children}
-        </h2>
-      ),
-      h3: ({ children }: { children?: React.ReactNode }) => (
-        <h3 className="text-xl font-semibold text-forest-600 mt-6 mb-2">
-          {children}
-        </h3>
-      ),
-      h4: ({ children }: { children?: React.ReactNode }) => (
-        <h4 className="text-lg font-semibold text-gray-800 mt-5 mb-2">
-          {children}
-        </h4>
-      ),
-      normal: ({ children }: { children?: React.ReactNode }) => (
-        <p className="text-gray-700 leading-relaxed mb-4">{children}</p>
-      ),
-      blockquote: ({ children }: { children?: React.ReactNode }) => (
-        <blockquote className="border-l-4 border-forest-400 pl-4 italic text-gray-600 my-4">
-          {children}
-        </blockquote>
-      ),
-    },
-    list: {
-      bullet: ({ children }: { children?: React.ReactNode }) => (
-        <ul className="list-disc list-inside space-y-1 mb-4 text-gray-700">
-          {children}
-        </ul>
-      ),
-      number: ({ children }: { children?: React.ReactNode }) => (
-        <ol className="list-decimal list-inside space-y-1 mb-4 text-gray-700">
-          {children}
-        </ol>
-      ),
-    },
-    listItem: {
-      bullet: ({ children }: { children?: React.ReactNode }) => (
-        <li className="ml-4">{children}</li>
-      ),
-      number: ({ children }: { children?: React.ReactNode }) => (
-        <li className="ml-4">{children}</li>
-      ),
-    },
-  };
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-12 text-gray-800">
@@ -325,7 +214,7 @@ export default async function Content({
       {postImageUrl && (
         <Image
           src={postImageUrl}
-          alt={post.title}
+          alt={post.coverAlt || post.title}
           width={1600}
           height={800}
           sizes="(max-width: 768px) 100vw, 768px"
@@ -335,9 +224,7 @@ export default async function Content({
       )}
 
       <article className="prose prose-sm md:prose-base prose-forest max-w-none">
-        {Array.isArray(post.body) && (
-          <PortableText value={post.body} components={portableTextComponents} />
-        )}
+        <PostBody body={post.body} />
       </article>
 
       <section className="mt-10 border-t pt-8" aria-labelledby="related-services">
@@ -380,13 +267,11 @@ export default async function Content({
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {relatedPosts.map((related) => {
-              const relatedImageUrl = related.image
-                ? urlFor(related.image)?.width(600).height(360).auto("format").url()
-                : null;
+              const relatedImageUrl = related.coverUrl;
               return (
                 <Link
-                  key={related._id}
-                  href={`/tin-tuc/${related.slug.current}`}
+                  key={related.id}
+                  href={`/tin-tuc/${related.slug}`}
                   className="flex gap-4 group rounded-xl border p-3 hover:shadow-md transition-shadow bg-white"
                 >
                   {relatedImageUrl ? (

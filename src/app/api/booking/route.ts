@@ -13,6 +13,7 @@ import {
 } from "@/features/dat-xe/validate";
 import { vehicleIds, type VehicleId } from "@/lib/i18n/routes";
 import { bookingEmailHtml, bookingEmailText, escapeHtml, viDate } from "./email";
+import { adminLeadUrl, createLead, markEmailSent, refererPath } from "@/lib/crm/leads";
 
 /**
  * Booking requests from the /dat-xe wizard.
@@ -118,6 +119,44 @@ export async function POST(request: NextRequest) {
   const legs = tripType === "roundTrip" ? [...points, points[0]] : points;
   const mapsUrl = `https://www.google.com/maps/dir/${legs.map((p) => `${p.lat},${p.lng}`).join("/")}`;
 
+  // Saved first: if the email fails, the request is still in /admin.
+  let leadId: number | null = null;
+  try {
+    leadId = await createLead({
+      source: "booking",
+      locale: isEnglish ? "en" : "vi",
+      name,
+      phone,
+      email,
+      message: note,
+      page: refererPath(request.headers.get("referer")),
+      vehicle,
+      passengers,
+      startDate,
+      startTime,
+      endDate,
+      days,
+      km,
+      priceLow: price.low,
+      priceHigh: price.high,
+      details: {
+        tripType,
+        mode: detailed ? "detailed" : "simple",
+        service: !detailed && multiDayReturn ? service : null,
+        returnTime: !detailed && multiDayReturn ? returnTime : "",
+        approximate,
+        dense: body.dense === "busy",
+        stops: points,
+        back: back
+          ? { day: Number.isInteger(back.day) ? (back.day as number) : null, time: isTime(back.time) ? back.time : "" }
+          : null,
+        mapsUrl,
+      },
+    });
+  } catch (error) {
+    console.error("Booking save error:", error);
+  }
+
   const emailData = {
     isEnglish,
     name,
@@ -145,6 +184,7 @@ export async function POST(request: NextRequest) {
     mapsUrl,
     note,
     receivedAt: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+    adminUrl: leadId ? adminLeadUrl(leadId) : undefined,
   };
   const html = bookingEmailHtml(emailData);
   const text = bookingEmailText(emailData);
@@ -159,7 +199,7 @@ export async function POST(request: NextRequest) {
     await mkdir(dir, { recursive: true });
     const file = join(dir, `${Date.now()}.html`);
     await writeFile(file, html.replace("<body", `<!-- ${escapeHtml(subject)} --><body`));
-    console.warn(`[booking] Mail not configured; email preview saved to ${file}`);
+    console.warn(`[booking] Mail not configured; email preview saved to ${file}${leadId ? ` (lead #${leadId})` : ""}`);
     return NextResponse.json({ success: true, preview: true });
   }
 
@@ -177,9 +217,12 @@ export async function POST(request: NextRequest) {
       text,
     });
     console.log(`Booking request (${vehicle}, ${km}km, ${days}d) [${isEnglish ? "en" : "vi"}] at ${new Date().toISOString()}`);
+    if (leadId) await markEmailSent(leadId).catch(() => {});
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Booking email error:", error);
+    // The request is safe in /admin, so the visitor's booking did go through.
+    if (leadId) return NextResponse.json({ success: true });
     return NextResponse.json({ success: false, message: "send_failed" }, { status: 500 });
   }
 }

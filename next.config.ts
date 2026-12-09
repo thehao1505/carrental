@@ -32,9 +32,9 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   // OpenStreetMap tiles for the booking map (/dat-xe).
-  `img-src 'self' data: blob: https://cdn.sanity.io https://tile.openstreetmap.org ${googleTagHosts}`,
+  `img-src 'self' data: blob: https://cdn.sanity.io https://*.public.blob.vercel-storage.com https://tile.openstreetmap.org ${googleTagHosts}`,
   "frame-src https://www.google.com https://maps.google.com https://www.googletagmanager.com https://td.doubleclick.net",
-  `connect-src 'self' https://*.sanity.io ${googleTagHosts}`,
+  `connect-src 'self' ${googleTagHosts}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -42,6 +42,8 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Local dev database (src/db/client.ts). Loads WASM at runtime, so keep it out of the bundle.
+  serverExternalPackages: ["@electric-sql/pglite"],
   // `next dev` only: let other machines on the tailnet load dev assets/HMR.
   allowedDevOrigins: ["100.73.22.78", "tridentitys-macbook-air-1", "tridentitys-macbook-air-1.tail7dcd41.ts.net"],
   async redirects() {
@@ -85,9 +87,15 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
+      // Posts imported with --keep-sanity-urls only; drop once every image is on Blob.
       {
         protocol: "https",
         hostname: "cdn.sanity.io",
+      },
+      // Images uploaded in /admin (src/lib/admin/storage.ts).
+      {
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
       },
     ],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 400],

@@ -20,7 +20,7 @@ import {
 import { requireLocale, resolveLocale, type LocaleParams } from "./locale-params";
 
 /**
- * Blog posts come from Sanity and have no `language` field, so they exist only
+ * Blog posts come from /admin and have no `language` field, so they exist only
  * in Vietnamese. The home page therefore shows the news strip in the default
  * locale only — the same reason `news` sits in `hreflangExcluded`.
  */

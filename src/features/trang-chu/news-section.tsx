@@ -1,32 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import imageUrlBuilder from "@sanity/image-url";
-import type { SanityImageSource } from "@sanity/image-url";
-import { client } from "@/sanity/client";
+import { getPublishedPosts } from "@/lib/posts/queries";
 import { intlLocale, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/types";
-
-type NewsPost = {
-  _id: string;
-  title: string;
-  slug: { current: string };
-  _createdAt: string;
-  image?: SanityImageSource;
-  excerpt?: string;
-};
-
-const NEWS_QUERY = `*[
-  _type == "post"
-  && defined(slug.current)
-]|order(_createdAt desc)[0...6]{_id, title, slug, _createdAt, image, excerpt}`;
-
-const options = { next: { revalidate: 30 } };
-
-const { projectId, dataset } = client.config();
-const urlFor = (source: SanityImageSource) =>
-  projectId && dataset
-    ? imageUrlBuilder({ projectId, dataset }).image(source)
-    : null;
 
 type NewsSectionProps = {
   dict: Dictionary["newsSection"];
@@ -36,7 +12,12 @@ type NewsSectionProps = {
 };
 
 export async function NewsSection({ dict, locale, basePath }: NewsSectionProps) {
-  const posts = await client.fetch<NewsPost[]>(NEWS_QUERY, {}, options);
+  // The home page must render even if the database is briefly unreachable.
+  const posts = await getPublishedPosts(0, 6).catch((error) => {
+    console.error("NewsSection:", error);
+    return [];
+  });
+  if (posts.length === 0) return null;
 
   return (
     <section className="bg-pale-500 w-full">
@@ -52,14 +33,12 @@ export async function NewsSection({ dict, locale, basePath }: NewsSectionProps) 
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {posts.map((post) => {
-            const imageUrl = post.image
-              ? urlFor(post.image)?.width(800).height(480).auto("format").url()
-              : null;
+            const imageUrl = post.coverUrl;
 
             return (
               <Link
-                key={post._id}
-                href={`${basePath}/${post.slug.current}`}
+                key={post.id}
+                href={`${basePath}/${post.slug}`}
                 className="group rounded-2xl overflow-hidden bg-white shadow-[0_1px_2px_rgb(10_60_35/0.06),0_8px_24px_-12px_rgb(10_60_35/0.18)] hover:shadow-[0_2px_4px_rgb(10_60_35/0.08),0_16px_32px_-12px_rgb(10_60_35/0.28)] transition-shadow duration-300"
               >
                 {imageUrl ? (
@@ -78,8 +57,8 @@ export async function NewsSection({ dict, locale, basePath }: NewsSectionProps) 
                 )}
                 <div className="p-5 space-y-2">
                   <span className="text-sm text-gray-600">
-                    {post._createdAt
-                      ? new Date(post._createdAt).toLocaleDateString(intlLocale[locale])
+                    {post.publishedAt
+                      ? new Date(post.publishedAt).toLocaleDateString(intlLocale[locale])
                       : ""}
                   </span>
                   <h2 className="text-lg font-semibold text-forest-600">

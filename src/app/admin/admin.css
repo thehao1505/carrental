@@ -1,0 +1,21 @@
+/* Body text inside the /admin post editor, close to how the article renders. */
+.post-editor-content {
+  min-height: 420px;
+  padding: 1rem 1.25rem;
+  outline: none;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #374151;
+}
+.post-editor-content > * + * { margin-top: 0.75em; }
+.post-editor-content h2 { font-size: 1.5rem; font-weight: 700; color: var(--color-forest-600); margin-top: 1.5em; }
+.post-editor-content h3 { font-size: 1.25rem; font-weight: 600; color: var(--color-forest-600); margin-top: 1.25em; }
+.post-editor-content h4 { font-size: 1.1rem; font-weight: 600; margin-top: 1em; }
+.post-editor-content ul { list-style: disc; padding-left: 1.5rem; }
+.post-editor-content ol { list-style: decimal; padding-left: 1.5rem; }
+.post-editor-content blockquote { border-left: 4px solid var(--color-forest-400); padding-left: 1rem; font-style: italic; color: #4b5563; }
+.post-editor-content a { color: var(--color-forest-600); text-decoration: underline; }
+.post-editor-content img { max-width: 100%; height: auto; border-radius: 0.75rem; }
+.post-editor-content img.ProseMirror-selectednode { outline: 3px solid var(--color-forest-400); }
+.post-editor-content hr { border-color: #e5e7eb; margin: 1.5rem 0; }
+.post-editor-content p.is-editor-empty:first-child::before { content: "Viết nội dung…"; color: #9ca3af; float: left; height: 0; pointer-events: none; }

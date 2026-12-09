@@ -1,4 +1,4 @@
-import { client } from "@/sanity/client";
+import { getPublishedPosts } from "@/lib/posts/queries";
 import { dailyPriceVND, getCarRentalData } from "@/lib/data";
 import { formatNumber } from "@/lib/i18n/format";
 import { vehicleIds, type VehicleId } from "@/lib/i18n/routes";
@@ -18,13 +18,6 @@ const dailyPriceRows: Record<VehicleId, { label: string; suits: string }> = {
 
 const siteUrl = "https://www.dvdldaiduong.com";
 
-const POSTS_QUERY = `*[_type == "post" && defined(slug.current)] | order(publishedAt desc) [0...12] {
-  "slug": slug.current,
-  title,
-  excerpt,
-  publishedAt
-}`;
-
 export const revalidate = 3600;
 
 export async function GET() {
@@ -35,9 +28,9 @@ export async function GET() {
     publishedAt?: string;
   }[] = [];
   try {
-    posts = await client.fetch(POSTS_QUERY);
+    posts = await getPublishedPosts(0, 12);
   } catch {
-    // Sanity unavailable – ship without blog section
+    // Database unavailable – ship without blog section
   }
 
   const vehicles = getCarRentalData(LOCALE);

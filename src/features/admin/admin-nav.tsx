@@ -1,0 +1,35 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { FileText, Inbox, Users } from "lucide-react";
+
+const items = [
+  { href: "/admin/leads", label: "Đơn & yêu cầu", icon: Inbox },
+  { href: "/admin/customers", label: "Khách hàng", icon: Users },
+  { href: "/admin/posts", label: "Bài viết", icon: FileText },
+];
+
+export function AdminNav() {
+  const pathname = usePathname();
+  return (
+    <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:px-3">
+      {items.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
+              active ? "bg-forest-50 text-forest-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+            }`}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
