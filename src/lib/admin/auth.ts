@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,8 +13,16 @@ import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession, type SessionP
  * the signature; this is the real gate.
  */
 export async function getSession(): Promise<SessionPayload | null> {
-  const store = await cookies();
-  const session = await verifySession(store.get(SESSION_COOKIE)?.value);
+  return sessionFor((await cookies()).get(SESSION_COOKIE)?.value);
+}
+
+/**
+ * Memoised per request and per cookie: the panel layout and the page both ask,
+ * and each lookup is a round trip to the database. Keyed on the cookie value
+ * so a session started mid-request isn't answered from the old lookup.
+ */
+const sessionFor = cache(async (token: string | undefined): Promise<SessionPayload | null> => {
+  const session = await verifySession(token);
   if (!session) return null;
   const db = await getDb();
   const [user] = await db
@@ -23,7 +32,7 @@ export async function getSession(): Promise<SessionPayload | null> {
     .limit(1);
   if (!user || session.iat < Math.floor(user.changedAt.getTime() / 1000)) return null;
   return { uid: session.uid, name: user.name };
-}
+});
 
 /**
  * Every admin page and server action calls this, not just the proxy: a server

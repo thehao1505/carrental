@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, count, eq, gte, inArray, isNotNull, lt, min } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, min, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { leadStatuses } from "@/db/schema";
 import { requireUser } from "@/lib/admin/auth";
@@ -51,36 +51,41 @@ export default async function AnalyticsPage({ searchParams }: Props) {
 
   const db = await getDb();
   const { leads, leadActivities, customers } = schema;
-  const rows = await db
-    .select({
-      id: leads.id,
-      status: leads.status,
-      quotedPrice: leads.quotedPrice,
-      createdAt: leads.createdAt,
-      source: leads.source,
-      locale: leads.locale,
-      page: leads.page,
-      vehicle: leads.vehicle,
-    })
-    .from(leads)
-    .where(gte(leads.createdAt, new Date(prevStart)));
-
-  const ids = rows.map((r) => r.id);
-  const [firsts, [newCustomers], [prevCustomers], [waiting]] = await Promise.all([
-    ids.length
-      ? db
-          .select({ leadId: leadActivities.leadId, at: min(leadActivities.createdAt) })
-          .from(leadActivities)
-          .where(and(inArray(leadActivities.leadId, ids), isNotNull(leadActivities.userId)))
-          .groupBy(leadActivities.leadId)
-      : Promise.resolve([]),
-    db.select({ n: count() }).from(customers).where(gte(customers.createdAt, new Date(start))),
+  const since = new Date(prevStart);
+  // One wave of queries, not two: each round trip from the function to the
+  // database costs tens of milliseconds, so nothing here waits on another query.
+  const [rows, firsts, [customerCounts], [waiting]] = await Promise.all([
     db
-      .select({ n: count() })
+      .select({
+        id: leads.id,
+        status: leads.status,
+        quotedPrice: leads.quotedPrice,
+        createdAt: leads.createdAt,
+        source: leads.source,
+        locale: leads.locale,
+        page: leads.page,
+        vehicle: leads.vehicle,
+      })
+      .from(leads)
+      .where(gte(leads.createdAt, since)),
+    // First staff action on each lead in both periods, for response time.
+    db
+      .select({ leadId: leadActivities.leadId, at: min(leadActivities.createdAt) })
+      .from(leadActivities)
+      .innerJoin(leads, eq(leads.id, leadActivities.leadId))
+      .where(and(gte(leads.createdAt, since), isNotNull(leadActivities.userId)))
+      .groupBy(leadActivities.leadId),
+    db
+      .select({
+        current: sql<number>`count(*) filter (where ${customers.createdAt} >= ${new Date(start)})`.mapWith(Number),
+        previous: sql<number>`count(*) filter (where ${customers.createdAt} < ${new Date(start)})`.mapWith(Number),
+      })
       .from(customers)
-      .where(and(gte(customers.createdAt, new Date(prevStart)), lt(customers.createdAt, new Date(start)))),
+      .where(gte(customers.createdAt, since)),
     db.select({ n: count() }).from(leads).where(eq(leads.status, "new")),
   ]);
+  const newCustomers = { n: customerCounts.current };
+  const prevCustomers = { n: customerCounts.previous };
   const firstAction = new Map(firsts.filter((f) => f.at).map((f) => [f.leadId, new Date(f.at!).getTime()]));
 
   const current = rows.filter((r) => r.createdAt.getTime() >= start);
