@@ -15,6 +15,12 @@ import {
 
 const siteUrl = "https://www.dvdldaiduong.com";
 
+/**
+ * Rebuilt at least hourly. Saving a post in /admin also revalidates it at once;
+ * this covers scheduled posts going live and edits made outside the admin.
+ */
+export const revalidate = 3600;
+
 const repoRoot = process.cwd();
 const dateCache = new Map<string, string | null>();
 
