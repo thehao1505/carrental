@@ -14,6 +14,7 @@ import { getOtherPosts, getPostBySlug } from "@/lib/posts/queries";
 import { renamedTo } from "@/lib/posts/slugs";
 import { PostBody } from "@/features/tin-tuc/post-body";
 import { bodyFacts } from "@/features/tin-tuc/post-text";
+import { parseKeywords } from "@/features/admin/seo/analyze";
 import { relatedServices } from "./related-services";
 
 /** Byline for every post until posts carry a per-post author. */
@@ -25,6 +26,9 @@ function pickRandom<T>(arr: T[], n: number): T[] {
 }
 
 const siteUrl = "https://www.dvdldaiduong.com";
+
+/** Uploaded images can be site-relative ("/uploads/…"); schema.org wants full URLs. */
+const absolute = (url: string) => (url.startsWith("/") ? `${siteUrl}${url}` : url);
 
 export async function buildMetadata({
   params,
@@ -54,7 +58,7 @@ export async function buildMetadata({
       description ||
       "Khám phá hành trình du lịch cùng DVDL Đại Dương Ban Mê - chuyên tour nội địa, thuê xe đời mới.",
     keywords: [
-      ...(post.focusKeyword ? [post.focusKeyword] : []),
+      ...parseKeywords(post.focusKeyword),
       "DVDL Đại Dương Ban Mê",
       "du lịch Đắk Lắk",
       "cẩm nang du lịch Buôn Ma Thuột",
@@ -78,7 +82,7 @@ export async function buildMetadata({
               url: postImageUrl,
               width: 1200,
               height: 630,
-              alt: post.title,
+              alt: post.coverAlt || post.title,
             }
           : {
               url: "/og-image.jpg",
@@ -142,11 +146,13 @@ export default async function Content({
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     headline: post.title,
+    ...(post.seoTitle && post.seoTitle !== post.title ? { alternativeHeadline: post.seoTitle } : {}),
     description: post.metaDescription || post.excerpt || "",
     inLanguage: "vi-VN",
     wordCount: facts.words,
-    ...(post.focusKeyword ? { keywords: post.focusKeyword } : {}),
-    image: postImageUrl ? [postImageUrl] : [`${siteUrl}/og-image.jpg`],
+    ...(post.focusKeyword ? { keywords: parseKeywords(post.focusKeyword) } : {}),
+    image: postImageUrl ? [absolute(postImageUrl)] : [`${siteUrl}/og-image.jpg`],
+    url: `${siteUrl}/tin-tuc/${resolvedParams.slug}`,
     datePublished: post.publishedAt,
     dateModified: post.updatedAt || post.publishedAt,
     author: {

@@ -60,7 +60,7 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
   const publishedAtInput = String(form.get("publishedAt") ?? "");
   const seoTitle = String(form.get("seoTitle") ?? "").trim().slice(0, 120);
   const metaDescription = String(form.get("metaDescription") ?? "").trim().slice(0, 300);
-  const focusKeyword = String(form.get("focusKeyword") ?? "").trim().slice(0, 80);
+  const focusKeyword = String(form.get("focusKeyword") ?? "").trim().slice(0, 200);
   const noindex = form.get("noindex") === "on";
 
   if (!title) return { error: "Cần có tiêu đề." };

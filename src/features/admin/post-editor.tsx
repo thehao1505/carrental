@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -24,6 +24,7 @@ import type { Post } from "@/db/schema";
 import { savePost, type PostState } from "@/app/admin/(panel)/posts/actions";
 import { slugify } from "./slugify";
 import { SeoPanel } from "./seo/seo-panel";
+import type { SiblingPost } from "./seo/analyze";
 import { LinkDialog, type LinkTarget } from "./link-dialog";
 import { uploadImage } from "./upload-image";
 
@@ -43,9 +44,11 @@ type Props = {
   >;
   /** Pages on this site offered in the link dialog. */
   linkTargets: LinkTarget[];
+  /** Other posts, for the duplicate keyword / title / description checks. */
+  siblings: SiblingPost[];
 };
 
-export function PostEditor({ post, linkTargets }: Props) {
+export function PostEditor({ post, linkTargets, siblings }: Props) {
   const [state, action, pending] = useActionState<PostState, FormData>(savePost, {});
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
@@ -53,6 +56,7 @@ export function PostEditor({ post, linkTargets }: Props) {
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? "");
   const [coverAlt, setCoverAlt] = useState(post?.coverAlt ?? "");
+  const [coverSize, setCoverSize] = useState<{ url: string; width: number } | null>(null);
   const [seo, setSeo] = useState({
     seoTitle: post?.seoTitle ?? "",
     metaDescription: post?.metaDescription ?? "",
@@ -68,6 +72,7 @@ export function PostEditor({ post, linkTargets }: Props) {
   const [dirty, setDirty] = useState(false);
   const bodyRef = useRef<HTMLInputElement>(null);
   const wasPublished = post?.status === "published";
+  const knownPaths = useMemo(() => linkTargets.map((t) => t.href), [linkTargets]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -196,8 +201,19 @@ export function PostEditor({ post, linkTargets }: Props) {
           coverAlt={coverAlt}
           body={body}
           {...seo}
+          publishedSlug={wasPublished ? post?.slug : undefined}
+          coverWidth={coverSize?.url === coverUrl ? coverSize.width : null}
+          siblings={siblings}
+          knownPaths={knownPaths}
           onChange={(patch) => {
             setSeo((prev) => ({ ...prev, ...patch }));
+            setDirty(true);
+          }}
+          onFix={(fix) => {
+            if (fix.field === "slug") {
+              setSlug(fix.value);
+              setSlugTouched(true);
+            } else setSeo((prev) => ({ ...prev, metaDescription: fix.value }));
             setDirty(true);
           }}
         />
@@ -233,7 +249,19 @@ export function PostEditor({ post, linkTargets }: Props) {
           <p className="text-sm text-gray-600">Ảnh bìa</p>
           {coverUrl ? (
             <div className="space-y-2">
-              <Image src={coverUrl} alt="" width={600} height={315} className="aspect-[1200/630] w-full rounded-lg object-cover" />
+              <Image
+                src={coverUrl}
+                alt=""
+                width={600}
+                height={315}
+                className="aspect-[1200/630] w-full rounded-lg object-cover"
+                // The rendered copy is resized; read the original's width for the SEO check.
+                onLoad={() => {
+                  const probe = new window.Image();
+                  probe.onload = () => setCoverSize({ url: coverUrl, width: probe.naturalWidth });
+                  probe.src = coverUrl;
+                }}
+              />
               <button type="button" onClick={() => setCoverUrl("")} className="text-sm text-red-700 hover:underline">
                 Bỏ ảnh
               </button>

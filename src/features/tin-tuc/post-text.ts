@@ -21,6 +21,10 @@ export type BodyFacts = {
   /** Paragraph-separated plain text. */
   text: string;
   firstParagraph: string;
+  /** Paragraph texts in order (list items included), for readability checks. */
+  paragraphs: string[];
+  /** Words under each heading; the first entry is the text before any heading. */
+  sectionWords: number[];
   words: number;
   headings: Heading[];
   links: BodyLink[];
@@ -62,6 +66,8 @@ export function bodyFacts(doc: { content?: unknown[] } | null | undefined): Body
   const rawHeadings: { level: number; text: string }[] = [];
   const links: BodyLink[] = [];
   const images: BodyImage[] = [];
+  const paragraphs: string[] = [];
+  const sectionWords: number[] = [0];
   let firstParagraph = "";
 
   const walk = (node: BodyNode) => {
@@ -76,12 +82,17 @@ export function bodyFacts(doc: { content?: unknown[] } | null | undefined): Body
     }
     if (node.type === "heading") {
       const text = textOf(node).trim();
-      if (text) rawHeadings.push({ level: Number(node.attrs?.level) || 2, text });
+      if (text) {
+        rawHeadings.push({ level: Number(node.attrs?.level) || 2, text });
+        sectionWords.push(0);
+      }
       blocks.push(text);
     } else if (node.type === "paragraph") {
       const text = textOf(node).trim();
       if (text) {
         blocks.push(text);
+        paragraphs.push(text);
+        sectionWords[sectionWords.length - 1] += countWords(text);
         if (!firstParagraph) firstParagraph = text;
       }
     }
@@ -94,6 +105,8 @@ export function bodyFacts(doc: { content?: unknown[] } | null | undefined): Body
   return {
     text,
     firstParagraph,
+    paragraphs,
+    sectionWords,
     words: countWords(text),
     headings: rawHeadings.map((h, i) => ({ ...h, id: ids[i] })),
     links,

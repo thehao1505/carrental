@@ -1,7 +1,8 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { LinkTarget } from "@/features/admin/link-dialog";
+import type { SiblingPost } from "@/features/admin/seo/analyze";
 import { serviceLinks } from "@/app/[locale]/news/[slug]/related-services";
 import { carRentalPath, carRentalSlugs } from "@/lib/i18n";
 
@@ -36,4 +37,23 @@ export async function getLinkTargets(excludePostId?: number): Promise<LinkTarget
   );
   posts.filter((p) => p.id !== excludePostId).forEach((p) => push({ label: p.title, href: `/tin-tuc/${p.slug}`, group: "Bài viết" }));
   return out;
+}
+
+/** Every other post, for the editor's duplicate keyword, title and description checks. */
+export async function getSeoSiblings(excludePostId?: number): Promise<SiblingPost[]> {
+  const db = await getDb();
+  const { posts } = schema;
+  return db
+    .select({
+      id: posts.id,
+      title: posts.title,
+      slug: posts.slug,
+      seoTitle: posts.seoTitle,
+      metaDescription: posts.metaDescription,
+      excerpt: posts.excerpt,
+      focusKeyword: posts.focusKeyword,
+      status: posts.status,
+    })
+    .from(posts)
+    .where(excludePostId ? ne(posts.id, excludePostId) : undefined);
 }
