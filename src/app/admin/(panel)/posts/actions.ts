@@ -2,13 +2,13 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
-import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import type { PostBody } from "@/db/schema";
 import { requireUser } from "@/lib/admin/auth";
 import { POSTS_TAG } from "@/lib/posts/queries";
 import { clearSlugCache } from "@/lib/posts/slugs";
+import { pingIndexNow, recordSlugChange } from "@/lib/posts/publish";
 import { slugify } from "@/features/admin/slugify";
 
 export type PostState = { error?: string; savedAt?: number };
@@ -20,24 +20,6 @@ function refreshPublic() {
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/llms-full.txt");
-}
-
-/**
- * Tell Bing (and so Copilot), Yandex and other IndexNow engines about a new or
- * changed article right after the response. Production only; failures are
- * ignored, the sitemap still covers it. Key file: public/a6166697b4656c68b9262b33878b5b64.txt
- */
-function pingIndexNow(slug: string) {
-  if (process.env.VERCEL_ENV !== "production") return;
-  after(async () => {
-    const host = "www.dvdldaiduong.com";
-    const key = "a6166697b4656c68b9262b33878b5b64";
-    await fetch("https://api.indexnow.org/IndexNow", {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ host, key, keyLocation: `https://${host}/${key}.txt`, urlList: [`https://${host}/tin-tuc/${slug}`] }),
-    }).catch(() => {});
-  });
 }
 
 /** "2026-12-09T08:30" typed in Vietnam time → Date. */
@@ -92,25 +74,17 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
     seoTitle, metaDescription, focusKeyword, noindex, updatedAt: new Date(),
   } as const;
 
-  // A slug that used to redirect can become a live slug again.
-  await db.delete(schema.postRedirects).where(eq(schema.postRedirects.fromSlug, slug));
-
   if (id) {
     const [before] = await db.select({ slug: posts.slug, status: posts.status }).from(posts).where(eq(posts.id, id)).limit(1);
     await db.update(posts).set(values).where(eq(posts.id, id));
-    // Keep the old URL working: it 308s to the new one (src/proxy.ts).
-    if (before && before.slug !== slug && before.status === "published") {
-      await db
-        .insert(schema.postRedirects)
-        .values({ fromSlug: before.slug, postId: id })
-        .onConflictDoUpdate({ target: schema.postRedirects.fromSlug, set: { postId: id } });
-    }
+    await recordSlugChange(id, before ?? null, slug);
     refreshPublic();
     if (status === "published" && !noindex) pingIndexNow(slug);
     return { savedAt: Date.now() };
   }
 
   const [created] = await db.insert(posts).values(values).returning({ id: posts.id });
+  await recordSlugChange(created.id, null, slug);
   refreshPublic();
   if (status === "published" && !noindex) pingIndexNow(slug);
   redirect(`/admin/posts/${created.id}?created=1`);

@@ -114,3 +114,22 @@ Hiện bản dịch được viết thẳng trong code. Trước khi deploy thay
    nguồn; số liệu nằm trong văn xuôi thì chưa.
 3. Không dịch, không bỏ dấu địa chỉ công ty và tên thương hiệu: chúng phải giống
    hệt Google Business Profile (NAP).
+
+## Đăng bài bằng AI (MCP)
+
+`/api/mcp` là một MCP server (Streamable HTTP) cho mục Tin tức: AI (Claude, ChatGPT,
+Cursor…) liệt kê, đọc, viết, sửa, đăng bài và tải ảnh. Code ở
+`src/lib/mcp/posts-server.ts`; nội dung đi bằng Markdown, lưu thành JSON của editor
+`/admin` (`src/lib/posts/markdown.ts`) nên bài vẫn sửa được trong `/admin`. Ảnh từ web
+khác được tự tải về Blob. Mỗi lần lưu, server trả về điểm SEO và các mục cần sửa (cùng
+bảng kiểm tra với trình soạn `/admin`), và nhận các trường SEO: `focus_keyword`, `seo_title`,
+`meta_description`, `noindex`. Đổi slug bài đã đăng thì link cũ tự chuyển hướng; đăng bài thì
+báo IndexNow, giống `/admin`.
+
+- Bật bằng biến môi trường `MCP_TOKEN` (chuỗi ngẫu nhiên ≥ 32 ký tự, ví dụ
+  `openssl rand -hex 32`). Không có biến này thì endpoint trả 404.
+- Client gửi được header: URL `https://www.dvdldaiduong.com/api/mcp` +
+  `Authorization: Bearer <MCP_TOKEN>`.
+- claude.ai / ChatGPT (custom connector, không gửi được header): URL
+  `https://www.dvdldaiduong.com/api/mcp/<MCP_TOKEN>`. URL này là mật khẩu, đừng chia sẻ.
+- Lộ token: đổi `MCP_TOKEN` trên Vercel rồi redeploy, mọi kết nối cũ mất quyền.
