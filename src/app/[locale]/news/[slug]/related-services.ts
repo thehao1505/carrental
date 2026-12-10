@@ -76,6 +76,9 @@ const services = {
 
 type ServiceKey = keyof typeof services;
 
+/** Every service page with its keyword link text, for the editor's link dialog. */
+export const serviceLinks: RelatedService[] = Object.values(services);
+
 /**
  * Topic rules, first match wins. Each is tested against the post's slug and
  * title (lower-cased), so a new post on a known topic is covered without

@@ -8,10 +8,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { generateBreadcrumb } from "@/lib/schema";
 import { getOtherPosts, getPostBySlug } from "@/lib/posts/queries";
+import { renamedTo } from "@/lib/posts/slugs";
 import { PostBody } from "@/features/tin-tuc/post-body";
+import { bodyFacts } from "@/features/tin-tuc/post-text";
 import { relatedServices } from "./related-services";
 
 /** Byline for every post until posts carry a per-post author. */
@@ -42,12 +44,17 @@ export async function buildMetadata({
 
   const canonicalUrl = `${siteUrl}/tin-tuc/${resolvedParams.slug}`;
 
+  const description = post.metaDescription || post.excerpt;
+
   return {
-    title: post.title || "Tin Tức",
+    // A custom SEO title is used exactly as typed, without the site suffix.
+    title: post.seoTitle ? { absolute: post.seoTitle } : post.title || "Tin Tức",
+    ...(post.noindex ? { robots: { index: false, follow: true } } : {}),
     description:
-      post.excerpt ||
+      description ||
       "Khám phá hành trình du lịch cùng DVDL Đại Dương Ban Mê - chuyên tour nội địa, thuê xe đời mới.",
     keywords: [
+      ...(post.focusKeyword ? [post.focusKeyword] : []),
       "DVDL Đại Dương Ban Mê",
       "du lịch Đắk Lắk",
       "cẩm nang du lịch Buôn Ma Thuột",
@@ -56,9 +63,9 @@ export async function buildMetadata({
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: post.title || "Tin Tức | DVDL Đại Dương Ban Mê",
+      title: post.seoTitle || post.title || "Tin Tức | DVDL Đại Dương Ban Mê",
       description:
-        post.excerpt ||
+        description ||
         "Chúng tôi mang đến trải nghiệm du lịch cá nhân hóa, an toàn, minh bạch và tận tâm.",
       url: canonicalUrl,
       locale: "vi_VN",
@@ -83,9 +90,9 @@ export async function buildMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title || "Tin Tức | DVDL Đại Dương Ban Mê",
+      title: post.seoTitle || post.title || "Tin Tức | DVDL Đại Dương Ban Mê",
       description:
-        post.excerpt ||
+        description ||
         "Cẩm nang du lịch Buôn Ma Thuột từ DVDL Đại Dương Ban Mê.",
       images: [postImageUrl || "/og-image.jpg"],
     },
@@ -104,7 +111,13 @@ export default async function Content({
   ]);
   const relatedPosts = pickRandom(allRelated, 4);
 
-  if (!post) return notFound();
+  if (!post) {
+    // The proxy redirects renamed posts, but its slug cache can be up to 30s
+    // stale right after a rename; this catches that window.
+    const target = await renamedTo(resolvedParams.slug);
+    if (target) permanentRedirect(`/tin-tuc/${encodeURIComponent(target)}`);
+    return notFound();
+  }
 
   const postImageUrl = post.coverUrl;
 
@@ -119,12 +132,20 @@ export default async function Content({
   const updatedLabel =
     updatedDay && updatedDay !== publishedDay ? updatedDay : null;
 
-  // JSON-LD Article schema
+  const facts = bodyFacts(post.body);
+  const readMinutes = Math.max(1, Math.round(facts.words / 220));
+  // A contents box once the article has enough sections to need one.
+  const toc = facts.headings.filter((h) => h.level === 2);
+
+  // JSON-LD BlogPosting schema
   const articleSchema = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "BlogPosting",
     headline: post.title,
-    description: post.excerpt || "",
+    description: post.metaDescription || post.excerpt || "",
+    inLanguage: "vi-VN",
+    wordCount: facts.words,
+    ...(post.focusKeyword ? { keywords: post.focusKeyword } : {}),
     image: postImageUrl ? [postImageUrl] : [`${siteUrl}/og-image.jpg`],
     datePublished: post.publishedAt,
     dateModified: post.updatedAt || post.publishedAt,
@@ -203,6 +224,8 @@ export default async function Content({
           </>
         )}
         <span aria-hidden="true">·</span>
+        <span>{readMinutes} phút đọc</span>
+        <span aria-hidden="true">·</span>
         <span>
           Bài viết bởi:{" "}
           <Link href="/gioi-thieu" className="text-forest-600 hover:underline font-medium">
@@ -221,6 +244,23 @@ export default async function Content({
           className="rounded-xl mb-6 w-full h-auto object-cover"
           priority
         />
+      )}
+
+      {toc.length >= 3 && (
+        <nav aria-labelledby="toc-heading" className="mb-8 rounded-xl border border-forest-100 bg-forest-50/60 p-5">
+          <h2 id="toc-heading" className="mb-2 text-base font-semibold text-forest-700">
+            Nội dung bài viết
+          </h2>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-700">
+            {toc.map((h) => (
+              <li key={h.id}>
+                <a href={`#${h.id}`} className="hover:text-forest-600 hover:underline">
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
       )}
 
       <article className="prose prose-sm md:prose-base prose-forest max-w-none">

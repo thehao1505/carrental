@@ -10,7 +10,8 @@ import type { PostBody } from "@/db/schema";
  * revalidate is only there so a scheduled post appears close to its time.
  *
  * A post is public when it is published and its publish time has passed.
- * Dates come back as ISO strings because the cache stores JSON.
+ * Dates come back as ISO strings because the cache stores JSON. Posts marked
+ * noindex are still listed on /tin-tuc; sitemap and llms.txt filter them out.
  */
 
 export const POSTS_TAG = "posts";
@@ -25,9 +26,10 @@ export type PostSummary = {
   coverAlt: string;
   publishedAt: string;
   updatedAt: string;
+  noindex: boolean;
 };
 
-export type PostFull = PostSummary & { body: PostBody };
+export type PostFull = PostSummary & { body: PostBody; seoTitle: string; metaDescription: string; focusKeyword: string };
 
 const { posts } = schema;
 
@@ -42,10 +44,11 @@ const summaryColumns = {
   coverAlt: posts.coverAlt,
   publishedAt: posts.publishedAt,
   updatedAt: posts.updatedAt,
+  noindex: posts.noindex,
 };
 
 type SummaryRow = {
-  [K in keyof typeof summaryColumns]: K extends "publishedAt" ? Date | null : K extends "updatedAt" ? Date : PostSummary[K];
+  [K in keyof typeof summaryColumns]: K extends "publishedAt" ? Date | null : K extends "updatedAt" ? Date : PostSummary[K & keyof PostSummary];
 };
 
 function toSummary(row: SummaryRow): PostSummary {
@@ -81,13 +84,13 @@ export const countPublishedPosts = cached("count", async (): Promise<number> => 
 export const getPostBySlug = cached("bySlug", async (slug: string): Promise<PostFull | null> => {
   const db = await getDb();
   const [row] = await db
-    .select({ ...summaryColumns, body: posts.body })
+    .select({ ...summaryColumns, body: posts.body, seoTitle: posts.seoTitle, metaDescription: posts.metaDescription, focusKeyword: posts.focusKeyword })
     .from(posts)
     .where(and(isPublic(), eq(posts.slug, slug)))
     .limit(1);
   if (!row) return null;
-  const { body, ...summary } = row;
-  return { ...toSummary(summary), body };
+  const { body, seoTitle, metaDescription, focusKeyword, ...summary } = row;
+  return { ...toSummary(summary), body, seoTitle, metaDescription, focusKeyword };
 });
 
 /** Every public post except one, for "related posts". */

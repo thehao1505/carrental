@@ -7,6 +7,7 @@ import StarterKit from "@tiptap/starter-kit";
 import ImageExtension from "@tiptap/extension-image";
 import {
   Bold,
+  Captions,
   Heading2,
   Heading3,
   ImagePlus,
@@ -22,6 +23,8 @@ import {
 import type { Post } from "@/db/schema";
 import { savePost, type PostState } from "@/app/admin/(panel)/posts/actions";
 import { slugify } from "./slugify";
+import { SeoPanel } from "./seo/seo-panel";
+import { LinkDialog, type LinkTarget } from "./link-dialog";
 import { uploadImage } from "./upload-image";
 
 const field = "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-forest-500 focus:outline-none";
@@ -33,15 +36,32 @@ function toLocalInput(d: Date | null): string {
   return vn.toISOString().slice(0, 16);
 }
 
-type Props = { post?: Pick<Post, "id" | "title" | "slug" | "excerpt" | "coverUrl" | "coverAlt" | "body" | "status" | "publishedAt"> };
+type Props = {
+  post?: Pick<
+    Post,
+    "id" | "title" | "slug" | "excerpt" | "coverUrl" | "coverAlt" | "body" | "status" | "publishedAt" | "seoTitle" | "metaDescription" | "focusKeyword" | "noindex"
+  >;
+  /** Pages on this site offered in the link dialog. */
+  linkTargets: LinkTarget[];
+};
 
-export function PostEditor({ post }: Props) {
+export function PostEditor({ post, linkTargets }: Props) {
   const [state, action, pending] = useActionState<PostState, FormData>(savePost, {});
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(post));
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? "");
+  const [coverAlt, setCoverAlt] = useState(post?.coverAlt ?? "");
+  const [seo, setSeo] = useState({
+    seoTitle: post?.seoTitle ?? "",
+    metaDescription: post?.metaDescription ?? "",
+    focusKeyword: post?.focusKeyword ?? "",
+    noindex: post?.noindex ?? false,
+  });
+  const [body, setBody] = useState<{ content?: unknown[] } | null>(post?.body ?? null);
+  const [linkDialog, setLinkDialog] = useState<{ href: string } | null>(null);
+  const bodyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<"draft" | "published">(post?.status ?? "draft");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -60,7 +80,13 @@ export function PostEditor({ post }: Props) {
     ],
     content: (post?.body ?? { type: "doc", content: [{ type: "paragraph" }] }) as JSONContent,
     editorProps: { attributes: { class: "post-editor-content", "aria-label": "Nội dung bài viết" } },
-    onUpdate: () => setDirty(true),
+    onUpdate: ({ editor: e }) => {
+      setDirty(true);
+      // The SEO checks read the body; a short pause keeps typing smooth.
+      if (bodyTimer.current) clearTimeout(bodyTimer.current);
+      bodyTimer.current = setTimeout(() => setBody(e.getJSON()), 400);
+    },
+    onCreate: ({ editor: e }) => setBody(e.getJSON()),
   });
 
   useEffect(() => {
@@ -113,10 +139,26 @@ export function PostEditor({ post }: Props) {
           className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-xl font-bold focus:border-forest-500 focus:outline-none"
         />
         <div className="overflow-hidden rounded-xl bg-white ring-1 ring-gray-300">
-          <Toolbar editor={editor} onImage={upload} />
+          <Toolbar
+            editor={editor}
+            onImage={upload}
+            onLink={() => setLinkDialog({ href: (editor?.getAttributes("link").href as string | undefined) ?? "" })}
+          />
           <EditorContent editor={editor} />
         </div>
         {uploadError && <p role="alert" className="text-sm text-red-700">{uploadError}</p>}
+        <LinkDialog
+          open={linkDialog !== null}
+          initialHref={linkDialog?.href ?? ""}
+          targets={linkTargets}
+          onClose={() => setLinkDialog(null)}
+          onSubmit={(href) => {
+            const chain = editor?.chain().focus().extendMarkRange("link");
+            if (href) chain?.setLink({ href }).run();
+            else chain?.unsetLink().run();
+            setLinkDialog(null);
+          }}
+        />
       </div>
 
       <div className="space-y-4">
@@ -146,6 +188,20 @@ export function PostEditor({ post }: Props) {
           )}
         </section>
 
+        <SeoPanel
+          title={title}
+          slug={slug}
+          excerpt={excerpt}
+          coverUrl={coverUrl}
+          coverAlt={coverAlt}
+          body={body}
+          {...seo}
+          onChange={(patch) => {
+            setSeo((prev) => ({ ...prev, ...patch }));
+            setDirty(true);
+          }}
+        />
+
         <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-black/5">
           <label className="block text-sm">
             <span className="text-gray-600">Đường dẫn</span>
@@ -163,11 +219,11 @@ export function PostEditor({ post }: Props) {
               />
             </div>
             {wasPublished && slug !== post?.slug && (
-              <span className="mt-1 block text-xs text-amber-800">Đổi đường dẫn bài đã đăng sẽ làm link cũ bị lỗi 404 và mất thứ hạng Google.</span>
+              <span className="mt-1 block text-xs text-amber-800">Link cũ sẽ tự chuyển sang link mới, nhưng chỉ nên đổi khi thật cần: Google mất vài tuần để cập nhật.</span>
             )}
           </label>
           <label className="block text-sm">
-            <span className="text-gray-600">Mô tả ngắn (hiện trên Google)</span>
+            <span className="text-gray-600">Mô tả ngắn (hiện ở danh sách tin)</span>
             <textarea name="excerpt" rows={4} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} className={field} />
             <span className={`block text-right text-xs ${excerpt.length > 160 ? "text-amber-700" : "text-gray-400"}`}>{excerpt.length}/160</span>
           </label>
@@ -203,7 +259,7 @@ export function PostEditor({ post }: Props) {
           </label>
           <label className="block text-sm">
             <span className="text-gray-600">Mô tả ảnh (alt)</span>
-            <input name="coverAlt" defaultValue={post?.coverAlt ?? ""} className={field} />
+            <input name="coverAlt" value={coverAlt} onChange={(e) => setCoverAlt(e.target.value)} className={field} />
           </label>
         </section>
       </div>
@@ -211,7 +267,7 @@ export function PostEditor({ post }: Props) {
   );
 }
 
-function Toolbar({ editor, onImage }: { editor: Editor | null; onImage: (file: File) => Promise<string | null> }) {
+function Toolbar({ editor, onImage, onLink }: { editor: Editor | null; onImage: (file: File) => Promise<string | null>; onLink: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
@@ -226,6 +282,7 @@ function Toolbar({ editor, onImage }: { editor: Editor | null; onImage: (file: F
             bullet: e.isActive("bulletList"),
             ordered: e.isActive("orderedList"),
             quote: e.isActive("blockquote"),
+            image: e.isActive("image"),
             canUndo: e.can().undo(),
             canRedo: e.can().redo(),
           }
@@ -234,12 +291,10 @@ function Toolbar({ editor, onImage }: { editor: Editor | null; onImage: (file: F
   if (!editor || !s) return <div className="h-11 border-b border-gray-200" />;
   const chain = () => editor.chain().focus();
 
-  const setLink = () => {
-    const prev = editor.getAttributes("link").href as string | undefined;
-    const href = window.prompt("Đường link (để trống để bỏ link)", prev ?? "https://");
-    if (href === null) return;
-    if (!href.trim()) chain().extendMarkRange("link").unsetLink().run();
-    else chain().extendMarkRange("link").setLink({ href: href.trim() }).run();
+  const editAlt = () => {
+    const current = (editor.getAttributes("image").alt as string | undefined) ?? "";
+    const alt = window.prompt("Mô tả ảnh (alt): ảnh này cho thấy gì?", current);
+    if (alt !== null) chain().updateAttributes("image", { alt: alt.trim() }).run();
   };
 
   const buttons = [
@@ -247,12 +302,13 @@ function Toolbar({ editor, onImage }: { editor: Editor | null; onImage: (file: F
     { label: "Tiêu đề nhỏ", icon: Heading3, active: s.h3, run: () => chain().toggleHeading({ level: 3 }).run() },
     { label: "In đậm", icon: Bold, active: s.bold, run: () => chain().toggleBold().run() },
     { label: "In nghiêng", icon: Italic, active: s.italic, run: () => chain().toggleItalic().run() },
-    { label: "Chèn link", icon: Link2, active: s.link, run: setLink },
+    { label: "Chèn link", icon: Link2, active: s.link, run: onLink },
     { label: "Danh sách chấm", icon: List, active: s.bullet, run: () => chain().toggleBulletList().run() },
     { label: "Danh sách số", icon: ListOrdered, active: s.ordered, run: () => chain().toggleOrderedList().run() },
     { label: "Trích dẫn", icon: Quote, active: s.quote, run: () => chain().toggleBlockquote().run() },
     { label: "Đường kẻ ngang", icon: Minus, active: false, run: () => chain().setHorizontalRule().run() },
     { label: "Chèn ảnh", icon: ImagePlus, active: false, run: () => fileRef.current?.click() },
+    ...(s.image ? [{ label: "Sửa mô tả ảnh", icon: Captions, active: false, run: editAlt }] : []),
   ];
 
   return (

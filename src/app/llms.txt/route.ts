@@ -10,7 +10,7 @@ export const revalidate = 3600;
 export async function GET() {
   let posts: { slug: string; title: string }[] = [];
   try {
-    posts = await getPublishedPosts(0, 1000);
+    posts = (await getPublishedPosts(0, 1000)).filter((p) => !p.noindex);
   } catch {
     // fallback to empty if the database is unavailable
   }

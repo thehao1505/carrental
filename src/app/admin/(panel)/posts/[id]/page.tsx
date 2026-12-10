@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/admin/auth";
 import { PostEditor } from "@/features/admin/post-editor";
+import { getLinkTargets } from "@/lib/posts/link-targets";
 import { ConfirmButton } from "@/features/admin/confirm-button";
 import { deletePost } from "../actions";
 
@@ -35,7 +36,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
         </form>
       </div>
       {created && <p className="rounded-lg bg-forest-50 px-4 py-2 text-sm text-forest-700">Đã tạo bài viết.</p>}
-      <PostEditor post={post} />
+      <PostEditor post={post} linkTargets={await getLinkTargets(post.id)} />
     </div>
   );
 }

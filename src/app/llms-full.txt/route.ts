@@ -28,7 +28,7 @@ export async function GET() {
     publishedAt?: string;
   }[] = [];
   try {
-    posts = await getPublishedPosts(0, 12);
+    posts = (await getPublishedPosts(0, 12)).filter((p) => !p.noindex);
   } catch {
     // Database unavailable – ship without blog section
   }

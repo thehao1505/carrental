@@ -58,3 +58,23 @@ export async function postExists(slug: string): Promise<boolean> {
     return true;
   }
 }
+
+/**
+ * The current slug of the post that used to live at `slug`, if any (the post
+ * was renamed in /admin). Only for public posts.
+ */
+export async function renamedTo(slug: string): Promise<string | null> {
+  try {
+    const db = await getDb();
+    const { posts, postRedirects } = schema;
+    const [row] = await db
+      .select({ slug: posts.slug })
+      .from(postRedirects)
+      .innerJoin(posts, eq(posts.id, postRedirects.postId))
+      .where(and(eq(postRedirects.fromSlug, slug), isPublic()))
+      .limit(1);
+    return row?.slug ?? null;
+  } catch {
+    return null;
+  }
+}

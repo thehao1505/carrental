@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/admin/auth";
 import { PostEditor } from "@/features/admin/post-editor";
+import { getLinkTargets } from "@/lib/posts/link-targets";
 
 export const metadata: Metadata = { title: "Viết bài mới" };
 
@@ -12,7 +13,7 @@ export default async function NewPostPage() {
       <Link href="/admin/posts" className="text-sm text-gray-500 hover:text-gray-900">
         ← Bài viết
       </Link>
-      <PostEditor />
+      <PostEditor linkTargets={await getLinkTargets()} />
     </div>
   );
 }

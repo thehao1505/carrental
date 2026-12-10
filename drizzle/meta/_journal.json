@@ -15,6 +15,13 @@
       "when": 1796843841693,
       "tag": "0001_password_changed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796877257367,
+      "tag": "0002_post_seo",
+      "breakpoints": true
     }
   ]
 }

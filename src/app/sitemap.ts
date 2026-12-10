@@ -198,7 +198,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const posts = await db
       .select({ slug: postsTable.slug, publishedAt: postsTable.publishedAt, updatedAt: postsTable.updatedAt })
       .from(postsTable)
-      .where(and(eq(postsTable.status, "published"), lte(postsTable.publishedAt, sql`now()`)));
+      .where(and(eq(postsTable.status, "published"), eq(postsTable.noindex, false), lte(postsTable.publishedAt, sql`now()`)));
 
     postUrls = posts.map((post) => ({
       url: `${siteUrl}${routePaths.news.vi}/${post.slug}`,

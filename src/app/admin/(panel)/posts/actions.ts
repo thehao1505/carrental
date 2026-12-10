@@ -2,6 +2,7 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import type { PostBody } from "@/db/schema";
@@ -19,6 +20,24 @@ function refreshPublic() {
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/llms-full.txt");
+}
+
+/**
+ * Tell Bing (and so Copilot), Yandex and other IndexNow engines about a new or
+ * changed article right after the response. Production only; failures are
+ * ignored, the sitemap still covers it. Key file: public/a6166697b4656c68b9262b33878b5b64.txt
+ */
+function pingIndexNow(slug: string) {
+  if (process.env.VERCEL_ENV !== "production") return;
+  after(async () => {
+    const host = "www.dvdldaiduong.com";
+    const key = "a6166697b4656c68b9262b33878b5b64";
+    await fetch("https://api.indexnow.org/IndexNow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ host, key, keyLocation: `https://${host}/${key}.txt`, urlList: [`https://${host}/tin-tuc/${slug}`] }),
+    }).catch(() => {});
+  });
 }
 
 /** "2026-12-09T08:30" typed in Vietnam time → Date. */
@@ -39,6 +58,10 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
   const coverAlt = String(form.get("coverAlt") ?? "").trim().slice(0, 200);
   const status = form.get("status") === "published" ? "published" : "draft";
   const publishedAtInput = String(form.get("publishedAt") ?? "");
+  const seoTitle = String(form.get("seoTitle") ?? "").trim().slice(0, 120);
+  const metaDescription = String(form.get("metaDescription") ?? "").trim().slice(0, 300);
+  const focusKeyword = String(form.get("focusKeyword") ?? "").trim().slice(0, 80);
+  const noindex = form.get("noindex") === "on";
 
   if (!title) return { error: "Cần có tiêu đề." };
   if (!slug) return { error: "Đường dẫn (slug) không hợp lệ." };
@@ -64,17 +87,32 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
   let publishedAt = parseLocal(publishedAtInput);
   if (status === "published" && !publishedAt) publishedAt = new Date();
 
-  const values = { title, slug, excerpt, coverUrl, coverAlt, body, status, publishedAt, updatedAt: new Date() } as const;
+  const values = {
+    title, slug, excerpt, coverUrl, coverAlt, body, status, publishedAt,
+    seoTitle, metaDescription, focusKeyword, noindex, updatedAt: new Date(),
+  } as const;
+
+  // A slug that used to redirect can become a live slug again.
+  await db.delete(schema.postRedirects).where(eq(schema.postRedirects.fromSlug, slug));
 
   if (id) {
+    const [before] = await db.select({ slug: posts.slug, status: posts.status }).from(posts).where(eq(posts.id, id)).limit(1);
     await db.update(posts).set(values).where(eq(posts.id, id));
+    // Keep the old URL working: it 308s to the new one (src/proxy.ts).
+    if (before && before.slug !== slug && before.status === "published") {
+      await db
+        .insert(schema.postRedirects)
+        .values({ fromSlug: before.slug, postId: id })
+        .onConflictDoUpdate({ target: schema.postRedirects.fromSlug, set: { postId: id } });
+    }
     refreshPublic();
-    revalidatePath(`/admin/posts/${id}`);
+    if (status === "published" && !noindex) pingIndexNow(slug);
     return { savedAt: Date.now() };
   }
 
   const [created] = await db.insert(posts).values(values).returning({ id: posts.id });
   refreshPublic();
+  if (status === "published" && !noindex) pingIndexNow(slug);
   redirect(`/admin/posts/${created.id}?created=1`);
 }
 

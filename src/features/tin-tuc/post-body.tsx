@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import type { PostBody as PostBodyDoc } from "@/db/schema";
+import { bodyFacts } from "./post-text";
 
 /**
  * Renders a post body saved by the /admin editor (Tiptap JSON) as server
@@ -66,11 +67,14 @@ function renderText(node: Node, key: number): ReactNode {
   return <span key={key}>{out}</span>;
 }
 
-function renderChildren(nodes: Node[] | undefined, inList = false): ReactNode[] {
-  return (nodes ?? []).map((n, i) => renderNode(n, i, inList));
+/** Anchor ids for headings, in document order (same ids as the contents box). */
+type Ctx = { ids: string[]; next: number };
+
+function renderChildren(nodes: Node[] | undefined, inList = false, ctx?: Ctx): ReactNode[] {
+  return (nodes ?? []).map((n, i) => renderNode(n, i, inList, ctx));
 }
 
-function renderNode(node: Node, key: number, inList: boolean): ReactNode {
+function renderNode(node: Node, key: number, inList: boolean, ctx?: Ctx): ReactNode {
   switch (node.type) {
     case "text":
       return renderText(node, key);
@@ -86,26 +90,30 @@ function renderNode(node: Node, key: number, inList: boolean): ReactNode {
     case "heading": {
       const level = Number(node.attrs?.level) || 2;
       const children = renderChildren(node.content);
+      // Empty headings get no id: bodyFacts skips them too.
+      const hasText = (node.content ?? []).some((c) => (c.text ?? "").trim() || c.content);
+      const id = ctx && hasText ? ctx.ids[ctx.next++] : undefined;
+      const anchor = { id, className: "scroll-mt-24" };
       if (level <= 1)
         return (
-          <h2 key={key} className="text-3xl font-bold text-forest-700 mt-8 mb-4">
+          <h2 key={key} {...anchor} className="scroll-mt-24 text-3xl font-bold text-forest-700 mt-8 mb-4">
             {children}
           </h2>
         );
       if (level === 2)
         return (
-          <h2 key={key} className="text-2xl font-bold text-forest-600 mt-7 mb-3">
+          <h2 key={key} {...anchor} className="scroll-mt-24 text-2xl font-bold text-forest-600 mt-7 mb-3">
             {children}
           </h2>
         );
       if (level === 3)
         return (
-          <h3 key={key} className="text-xl font-semibold text-forest-600 mt-6 mb-2">
+          <h3 key={key} {...anchor} className="scroll-mt-24 text-xl font-semibold text-forest-600 mt-6 mb-2">
             {children}
           </h3>
         );
       return (
-        <h4 key={key} className="text-lg font-semibold text-gray-800 mt-5 mb-2">
+        <h4 key={key} {...anchor} className="scroll-mt-24 text-lg font-semibold text-gray-800 mt-5 mb-2">
           {children}
         </h4>
       );
@@ -113,7 +121,7 @@ function renderNode(node: Node, key: number, inList: boolean): ReactNode {
     case "blockquote":
       return (
         <blockquote key={key} className="border-l-4 border-forest-400 pl-4 italic text-gray-600 my-4">
-          {renderChildren(node.content)}
+          {renderChildren(node.content, false, ctx)}
         </blockquote>
       );
     case "bulletList":
@@ -152,10 +160,11 @@ function renderNode(node: Node, key: number, inList: boolean): ReactNode {
       );
     }
     default:
-      return <div key={key}>{renderChildren(node.content, inList)}</div>;
+      return <div key={key}>{renderChildren(node.content, inList, ctx)}</div>;
   }
 }
 
 export function PostBody({ body }: { body: PostBodyDoc }) {
-  return <>{renderChildren(body.content as Node[] | undefined)}</>;
+  const ctx: Ctx = { ids: bodyFacts(body).headings.map((h) => h.id), next: 0 };
+  return <>{renderChildren(body.content as Node[] | undefined, false, ctx)}</>;
 }

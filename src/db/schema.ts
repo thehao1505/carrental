@@ -141,6 +141,14 @@ export const posts = pgTable(
     coverUrl: text("cover_url"),
     coverAlt: text("cover_alt").notNull().default(""),
     body: jsonb("body").$type<PostBody>().notNull().default({ type: "doc", content: [] }),
+    /** <title> when set, used as-is (no site suffix). Empty = the post title + suffix. */
+    seoTitle: text("seo_title").notNull().default(""),
+    /** Meta description when set; otherwise the excerpt. */
+    metaDescription: text("meta_description").notNull().default(""),
+    /** The search phrase this post targets; drives the editor's SEO checks only. */
+    focusKeyword: text("focus_keyword").notNull().default(""),
+    /** Keep out of search results, the sitemap and llms.txt. */
+    noindex: boolean("noindex").notNull().default(false),
     status: text("status").$type<"draft" | "published">().notNull().default("draft"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     /** The Sanity document this post was imported from, if any. */
@@ -150,6 +158,19 @@ export const posts = pgTable(
   },
   (t) => [index("posts_published_idx").on(t.status, t.publishedAt)],
 );
+
+/**
+ * Old slugs of published posts. When a slug changes, the old URL 308s to the
+ * new one (src/proxy.ts) so links and rankings carry over.
+ */
+export const postRedirects = pgTable("post_redirects", {
+  id: serial("id").primaryKey(),
+  fromSlug: text("from_slug").notNull().unique(),
+  postId: integer("post_id")
+    .notNull()
+    .references(() => posts.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export type User = typeof users.$inferSelect;
 export type Customer = typeof customers.$inferSelect;

@@ -3,11 +3,12 @@ import type { NextRequest } from "next/server";
 import {
   isPublishedPath,
   newsArticleSlug,
+  routePaths,
   toInternalPath,
   toPublicPath,
 } from "@/lib/i18n/routes";
 import { defaultLocale } from "@/lib/i18n/config";
-import { postExists } from "@/lib/posts/slugs";
+import { postExists, renamedTo } from "@/lib/posts/slugs";
 import { SESSION_COOKIE, verifySession } from "@/lib/admin/session-token";
 
 /**
@@ -92,6 +93,21 @@ export async function proxy(request: NextRequest) {
     if (publicPath !== null) {
       const url = request.nextUrl.clone();
       url.pathname = publicPath;
+      return NextResponse.redirect(url, 308);
+    }
+  }
+
+  // A renamed article: send the old URL to the new one, permanently.
+  const oldSlug = newsArticleSlug(pathname);
+  if (oldSlug !== null) {
+    let decoded: string | null = null;
+    try {
+      decoded = decodeURIComponent(oldSlug);
+    } catch {}
+    const target = decoded ? await renamedTo(decoded) : null;
+    if (target) {
+      const url = request.nextUrl.clone();
+      url.pathname = `${routePaths.news[defaultLocale]}/${encodeURIComponent(target)}`;
       return NextResponse.redirect(url, 308);
     }
   }
