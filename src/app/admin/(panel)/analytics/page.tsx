@@ -52,6 +52,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
   const db = await getDb();
   const { leads, leadActivities, customers } = schema;
   const since = new Date(prevStart);
+  // A Date can't go into a raw sql`` template: drizzle turns off postgres-js's
+  // date serializer, so on Supabase it throws (PGlite locally doesn't). Columns
+  // compared with gte()/lt() convert dates themselves; raw SQL gets a string.
+  const startIso = new Date(start).toISOString();
   // One wave of queries, not two: each round trip from the function to the
   // database costs tens of milliseconds, so nothing here waits on another query.
   const [rows, firsts, [customerCounts], [waiting]] = await Promise.all([
@@ -77,8 +81,8 @@ export default async function AnalyticsPage({ searchParams }: Props) {
       .groupBy(leadActivities.leadId),
     db
       .select({
-        current: sql<number>`count(*) filter (where ${customers.createdAt} >= ${new Date(start)})`.mapWith(Number),
-        previous: sql<number>`count(*) filter (where ${customers.createdAt} < ${new Date(start)})`.mapWith(Number),
+        current: sql<number>`count(*) filter (where ${customers.createdAt} >= ${startIso}::timestamptz)`.mapWith(Number),
+        previous: sql<number>`count(*) filter (where ${customers.createdAt} < ${startIso}::timestamptz)`.mapWith(Number),
       })
       .from(customers)
       .where(gte(customers.createdAt, since)),
