@@ -53,7 +53,7 @@ export const en = {
       { label: "Prices", href: p("pricing") },
       { label: "Book a car", href: p("booking") },
     ],
-    logoAlt: "logo",
+    logoAlt: "DVDL Dai Duong Ban Me",
     openMenu: "Open navigation menu",
     closeMenu: "Close navigation menu",
   },
@@ -92,7 +92,7 @@ export const en = {
   },
 
   footer: {
-    logoAlt: "logo",
+    logoAlt: "DVDL Dai Duong Ban Me",
     tagline:
       "Reliable, fast and fairly priced car rental. Book a car in just a few minutes — we're ready to travel with you on every journey!",
     newsletterHeading:

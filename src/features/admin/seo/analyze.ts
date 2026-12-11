@@ -76,7 +76,7 @@ export const effectiveDescription = (i: Pick<SeoInput, "excerpt" | "metaDescript
 export const TITLE_MAX_PX = 580;
 export const DESC_MAX_PX = 920;
 /** Average Arial glyph widths, for when no canvas is around (server). */
-const estimate = (text: string, kind: "title" | "desc") => text.length * (kind === "title" ? 9.4 : 6.1);
+export const estimateWidth = (text: string, kind: "title" | "desc") => text.length * (kind === "title" ? 9.4 : 6.1);
 
 /** "thuê xe Buôn Đôn, xe 7 chỗ" → ["thuê xe Buôn Đôn", "xe 7 chỗ"] */
 export function parseKeywords(value: string): string[] {
@@ -92,7 +92,7 @@ export function parseKeywords(value: string): string[] {
     });
 }
 
-const norm = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+export const norm = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Whole-phrase matches, case-insensitive, respecting Vietnamese letters as word characters. */
 function occurrences(haystack: string, needle: string): number {
@@ -113,7 +113,7 @@ function occurrences(haystack: string, needle: string): number {
 const has = (haystack: string, needle: string) => occurrences(haystack, needle) > 0;
 
 /** Link text that tells neither readers nor Google where the link goes. */
-const GENERIC_ANCHORS = new Set(["tại đây", "ở đây", "đây", "xem thêm", "xem tại đây", "bấm vào đây", "nhấn vào đây", "click", "click here", "link", "tại link", "here", "chi tiết", "xem chi tiết"]);
+export const GENERIC_ANCHORS = new Set(["tại đây", "ở đây", "đây", "xem thêm", "xem tại đây", "bấm vào đây", "nhấn vào đây", "click", "click here", "link", "tại link", "here", "chi tiết", "xem chi tiết"]);
 
 /** First sentences of the intro, cut at a word to fit a description. */
 export function descriptionFrom(text: string, max = 155): string {
@@ -141,7 +141,7 @@ export function analyzeSeo(input: SeoInput): SeoReport {
   const [kw = "", ...secondary] = keywords;
   const title = effectiveTitle(input);
   const description = effectiveDescription(input);
-  const measure = input.measure ?? estimate;
+  const measure = input.measure ?? estimateWidth;
   const titlePx = measure(title, "title");
   const descPx = measure(description, "desc");
   const siblings = input.siblings ?? [];
@@ -333,12 +333,27 @@ export function analyzeSeo(input: SeoInput): SeoReport {
   const missingAlt = facts.images.filter((i) => !i.alt).length;
   if (facts.images.length) {
     add("images", "alts", missingAlt ? `${missingAlt}/${facts.images.length} ảnh thiếu mô tả` : `${facts.images.length} ảnh đều có mô tả`, missingAlt ? "warn" : "good", missingAlt ? "Bấm vào ảnh trong bài, chọn nút \"Sửa mô tả ảnh\"." : undefined);
+    const seen = new Map<string, number>();
+    for (const i of facts.images) if (i.alt) seen.set(norm(i.alt), (seen.get(norm(i.alt)) ?? 0) + 1);
+    const repeated = facts.images.filter((i) => i.alt && seen.get(norm(i.alt))! > 1).length;
+    if (facts.images.length >= 2)
+      add(
+        "images",
+        "alts-unique",
+        repeated ? `${repeated} ảnh dùng chung một mô tả` : "Mỗi ảnh một mô tả riêng",
+        repeated ? "warn" : "good",
+        repeated ? "Mô tả ảnh nên nói ảnh đó cho thấy gì. Lặp một cụm từ khóa cho nhiều ảnh khác nhau bị Google coi là nhồi từ khóa." : undefined,
+      );
   } else {
     add("images", "alts", "Chưa có ảnh trong bài", "warn", "Ảnh thật về chuyến đi, xe, điểm đến giữ người đọc lâu hơn.");
   }
 
+  return { checks, score: scoreOf(checks), facts, keywords, titlePx, descPx };
+}
+
+/** 0–100: good counts fully, warn half, bad nothing, each by its weight. */
+export function scoreOf(checks: { status: CheckStatus; weight: number }[]): number {
   const value = { good: 1, warn: 0.5, bad: 0 };
   const total = checks.reduce((s, c) => s + c.weight, 0);
-  const score = total ? Math.round((checks.reduce((s, c) => s + value[c.status] * c.weight, 0) / total) * 100) : 0;
-  return { checks, score, facts, keywords, titlePx, descPx };
+  return total ? Math.round((checks.reduce((s, c) => s + value[c.status] * c.weight, 0) / total) * 100) : 0;
 }

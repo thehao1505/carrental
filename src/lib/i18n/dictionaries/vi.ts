@@ -41,7 +41,7 @@ export const vi = {
       { label: "Bảng giá", href: p("pricing") },
       { label: "Đặt xe", href: p("booking") },
     ],
-    logoAlt: "logo",
+    logoAlt: "DVDL Đại Dương Ban Mê",
     openMenu: "Mở menu điều hướng",
     closeMenu: "Đóng menu điều hướng",
   },
@@ -80,7 +80,7 @@ export const vi = {
   },
 
   footer: {
-    logoAlt: "logo",
+    logoAlt: "DVDL Đại Dương Ban Mê",
     tagline:
       "Dịch vụ thuê xe uy tín, nhanh chóng, giá hợp lý. Đặt xe dễ dàng chỉ trong vài phút, sẵn sàng đồng hành cùng bạn trên mọi hành trình!",
     newsletterHeading:
