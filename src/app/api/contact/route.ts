@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 import { escapeHtml } from '../booking/email'
 import { adminLeadUrl, createLead, markEmailSent, normalizePhone, refererPath } from '@/lib/crm/leads'
+import { leadVisitInfo } from '@/lib/visits/request'
 
 /**
  * Enquiries from the contact page, the footer and the tour booking form.
@@ -67,6 +68,7 @@ export async function POST(request: NextRequest) {
       email: footerEmail,
       message: fromFooter ? '' : content,
       page: refererPath(request.headers.get('referer')),
+      visit: leadVisitInfo(request),
     })
   } catch (error) {
     console.error('Contact save error:', error)

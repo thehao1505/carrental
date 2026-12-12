@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { and, count, eq, gte, isNotNull, min, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { leadStatuses } from "@/db/schema";
 import { requireUser } from "@/lib/admin/auth";
-import { sourceLabel, statusLabel, vehicleLabel, vnd } from "@/features/admin/format";
+import { sourceLabel, statusLabel, vehicleLabel, visitSourceLabel, vnd } from "@/features/admin/format";
 import { BarList } from "@/features/admin/analytics/bar-list";
 import { ColumnChart } from "@/features/admin/analytics/column-chart";
 import { StatTile } from "@/features/admin/analytics/stat-tile";
+import { LivePanel } from "@/features/admin/analytics/live-panel";
+import { TrafficSection } from "@/features/admin/analytics/traffic-section";
+import { liveSnapshot } from "@/features/admin/analytics/traffic";
 import { buckets, countBy, periodBounds, periodStats, ranges, type RangeKey } from "@/features/admin/analytics/compute";
 
 export const metadata: Metadata = { title: "Thống kê" };
@@ -58,7 +62,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
   const startIso = new Date(start).toISOString();
   // One wave of queries, not two: each round trip from the function to the
   // database costs tens of milliseconds, so nothing here waits on another query.
-  const [rows, firsts, [customerCounts], [waiting]] = await Promise.all([
+  const [rows, firsts, [customerCounts], [waiting], live] = await Promise.all([
     db
       .select({
         id: leads.id,
@@ -69,6 +73,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         locale: leads.locale,
         page: leads.page,
         vehicle: leads.vehicle,
+        visitSource: leads.visitSource,
       })
       .from(leads)
       .where(gte(leads.createdAt, since)),
@@ -87,6 +92,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
       .from(customers)
       .where(gte(customers.createdAt, since)),
     db.select({ n: count() }).from(leads).where(eq(leads.status, "new")),
+    liveSnapshot(db),
   ]);
   const newCustomers = { n: customerCounts.current };
   const prevCustomers = { n: customerCounts.previous };
@@ -103,6 +109,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
   const byLocale = countBy(current, (r) => (r.locale === "en" ? "Trang tiếng Anh" : "Trang tiếng Việt"));
   const byPage = countBy(current, (r) => pageName(r.page)).slice(0, 8);
   const byVehicle = countBy(current.filter((r) => r.source === "booking"), (r) => vehicleLabel[r.vehicle ?? ""] ?? r.vehicle);
+  const byVisitSource = countBy(current, (r) => (r.visitSource ? visitSourceLabel[r.visitSource] : null));
   const unit = "đơn";
 
   return (
@@ -122,6 +129,8 @@ export default async function AnalyticsPage({ searchParams }: Props) {
           ))}
         </nav>
       </div>
+
+      <LivePanel initial={live} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
@@ -187,6 +196,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
           </div>
         </section>
       </div>
+
+      <Suspense fallback={<p className="text-sm text-gray-500">Đang tải số khách vào web…</p>}>
+        <TrafficSection start={start} leadSources={byVisitSource} />
+      </Suspense>
     </div>
   );
 }

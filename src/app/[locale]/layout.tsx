@@ -18,6 +18,7 @@ import LocaleSuggestion from "@/features/locale-suggestion";
 import FloatingContactButtons from "@/features/floating-button";
 import BackToTopButton from "@/features/backtotop-button";
 import Script from "next/script";
+import { VisitBeacon } from "@/features/visit-beacon";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -141,6 +142,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
+        <VisitBeacon />
         <LocaleSuggestion current={locale} dicts={suggestionDicts} />
         <SubHeader dict={dict.subHeader} />
         <Header

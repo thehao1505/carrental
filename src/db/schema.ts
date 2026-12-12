@@ -9,6 +9,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { VisitSource } from "../lib/visits/source";
 
 /**
  * The site's own data: staff accounts, the CRM (customers, leads and their
@@ -100,10 +101,24 @@ export const leads = pgTable(
     quotedPrice: integer("quoted_price"),
     details: jsonb("details").$type<LeadDetails>().notNull().default({}),
     emailSent: boolean("email_sent").notNull().default(false),
+    /**
+     * Where the visitor came from and roughly where they are, captured when the
+     * form was sent (src/lib/visits/request.ts). `ip` is for spotting spam and
+     * is cleared after 90 days; the location is Vercel's guess from that IP.
+     */
+    ip: text("ip"),
+    country: text("country"),
+    region: text("region"),
+    city: text("city"),
+    visitSource: text("visit_source").$type<VisitSource>(),
+    visitRefHost: text("visit_ref_host"),
+    visitCampaign: text("visit_campaign"),
+    visitLanding: text("visit_landing"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    index("leads_ip_idx").on(t.ip),
     index("leads_status_idx").on(t.status),
     index("leads_created_idx").on(t.createdAt),
     index("leads_customer_idx").on(t.customerId),
@@ -172,8 +187,39 @@ export const postRedirects = pgTable("post_redirects", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * One row per visit to the public site (a browser tab, until it goes quiet for
+ * five minutes), kept fresh by src/features/visit-beacon.tsx every 30 seconds.
+ * A visit is "on the site now" while last_seen is recent; started_at..last_seen
+ * also gives how many people were on the site at any past moment. No IP here.
+ */
+export const visits = pgTable(
+  "visits",
+  {
+    /** Random id made by the browser. */
+    id: text("id").primaryKey(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow(),
+    /** First page of the visit, and the page open now (public paths). */
+    landing: text("landing").notNull(),
+    path: text("path").notNull(),
+    pages: integer("pages").notNull().default(1),
+    source: text("source").$type<VisitSource>().notNull(),
+    refHost: text("ref_host"),
+    campaign: text("campaign"),
+    device: text("device").$type<"mobile" | "desktop">().notNull(),
+    country: text("country"),
+    region: text("region"),
+    city: text("city"),
+  },
+  (t) => [index("visits_last_seen_idx").on(t.lastSeen), index("visits_started_idx").on(t.startedAt)],
+  // Keeps the table out of Supabase's public REST API; the app connects as the
+  // owner, which RLS doesn't restrict.
+).enableRLS();
+
 export type User = typeof users.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type LeadActivity = typeof leadActivities.$inferSelect;
 export type Post = typeof posts.$inferSelect;
+export type Visit = typeof visits.$inferSelect;

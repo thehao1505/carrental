@@ -1,4 +1,5 @@
 import type { LeadSource, LeadStatus } from "@/db/schema";
+import type { VisitSource } from "@/lib/visits/source";
 
 export const statusLabel: Record<LeadStatus, string> = {
   new: "Mới",
@@ -52,3 +53,18 @@ export const isoDay = (s: string | null | undefined) => {
 
 /** tel: and zalo.me want local digits. */
 export const phoneDigits = (p: string) => p.replace(/\D/g, "").replace(/^84/, "0");
+
+/** Where a visit or lead came from (src/lib/visits/source.ts). */
+export const visitSourceLabel: Record<VisitSource, string> = {
+  google_ads: "Quảng cáo Google",
+  google: "Google tìm kiếm",
+  coccoc: "Cốc Cốc",
+  bing: "Bing",
+  facebook: "Facebook",
+  zalo: "Zalo",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  ai: "ChatGPT / AI",
+  other: "Trang web khác",
+  direct: "Gõ thẳng / không rõ",
+};

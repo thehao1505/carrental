@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { LeadDetails, LeadSource } from "@/db/schema";
+import type { LeadVisitInfo } from "@/lib/visits/request";
 
 /**
  * Writes a website enquiry into the CRM: finds or creates the customer (by
@@ -37,6 +38,8 @@ export type NewLead = {
   priceLow?: number | null;
   priceHigh?: number | null;
   details?: LeadDetails;
+  /** IP, location and traffic source of the visitor who sent the form. */
+  visit?: LeadVisitInfo;
 };
 
 export async function createLead(input: NewLead): Promise<number> {
@@ -97,6 +100,7 @@ export async function createLead(input: NewLead): Promise<number> {
       priceLow: input.priceLow ?? null,
       priceHigh: input.priceHigh ?? null,
       details: input.details ?? {},
+      ...input.visit,
     })
     .returning({ id: leads.id });
   return lead.id;

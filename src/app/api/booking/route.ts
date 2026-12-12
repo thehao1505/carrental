@@ -13,7 +13,8 @@ import {
 } from "@/features/dat-xe/validate";
 import { vehicleIds, type VehicleId } from "@/lib/i18n/routes";
 import { bookingEmailHtml, bookingEmailText, escapeHtml, viDate } from "./email";
-import { adminLeadUrl, createLead, markEmailSent, refererPath } from "@/lib/crm/leads";
+import { adminLeadUrl, createLead, markEmailSent, refererPath } from "@/lib/crm/leads"
+import { leadVisitInfo } from "@/lib/visits/request";
 
 /**
  * Booking requests from the /dat-xe wizard.
@@ -130,6 +131,7 @@ export async function POST(request: NextRequest) {
       email,
       message: note,
       page: refererPath(request.headers.get("referer")),
+      visit: leadVisitInfo(request),
       vehicle,
       passengers,
       startDate,

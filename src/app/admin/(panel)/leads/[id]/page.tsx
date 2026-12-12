@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ne } from "drizzle-orm";
 import { ExternalLink, MessageCircle, Phone } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { leadStatuses } from "@/db/schema";
 import { requireUser } from "@/lib/admin/auth";
-import { dateTime, isoDay, phoneDigits, sourceLabel, statusLabel, vehicleLabel, vnd } from "@/features/admin/format";
+import { dateTime, isoDay, phoneDigits, sourceLabel, statusLabel, vehicleLabel, visitSourceLabel, vnd } from "@/features/admin/format";
+import { placeLabel } from "@/features/admin/analytics/traffic";
 import { StatusBadge } from "@/features/admin/status-badge";
 import { ConfirmButton } from "@/features/admin/confirm-button";
 import { addActivity, deleteLead, setQuote, setStatus } from "../actions";
@@ -35,7 +36,7 @@ export default async function LeadPage({ params }: Props) {
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId)).limit(1);
   if (!lead) notFound();
 
-  const [activities, customer] = await Promise.all([
+  const [activities, customer, sameIp] = await Promise.all([
     db
       .select({ a: leadActivities, userName: users.name })
       .from(leadActivities)
@@ -45,7 +46,18 @@ export default async function LeadPage({ params }: Props) {
     lead.customerId
       ? db.select().from(customers).where(eq(customers.id, lead.customerId)).then((r) => r[0])
       : Promise.resolve(undefined),
+    // Other requests from the same IP (IPs are cleared after 90 days). Many at
+    // once usually means spam; a few can just be a shared 4G gateway.
+    lead.ip
+      ? db
+          .select({ n: count() })
+          .from(leads)
+          .where(and(eq(leads.ip, lead.ip), ne(leads.id, lead.id)))
+          .then((r) => r[0].n)
+      : Promise.resolve(0),
   ]);
+  const place = placeLabel(lead);
+  const hasVisit = lead.visitSource || lead.ip || place;
 
   const d = lead.details;
   const digits = lead.phone ? phoneDigits(lead.phone) : "";
@@ -221,6 +233,39 @@ export default async function LeadPage({ params }: Props) {
             </form>
           </section>
 
+          {hasVisit && (
+            <section className="rounded-xl bg-white p-5 ring-1 ring-black/5">
+              <h2 className="mb-3 font-semibold">Khách đến từ</h2>
+              <dl className="space-y-2 text-sm">
+                {lead.visitSource && (
+                  <VisitItem label="Nguồn">
+                    {visitSourceLabel[lead.visitSource]}
+                    {lead.visitRefHost && lead.visitSource !== "direct" && <span className="text-gray-500"> · {lead.visitRefHost}</span>}
+                  </VisitItem>
+                )}
+                {lead.visitCampaign && <VisitItem label="Chiến dịch">{lead.visitCampaign}</VisitItem>}
+                {lead.visitLanding && <VisitItem label="Vào web ở trang">{lead.visitLanding}</VisitItem>}
+                {place && (
+                  <VisitItem label="Vị trí (đoán từ IP)">
+                    {place}
+                    {lead.region && lead.country === "VN" && <span className="text-gray-500"> · mã vùng {lead.region}</span>}
+                  </VisitItem>
+                )}
+                {lead.ip && (
+                  <VisitItem label="IP">
+                    <span className="font-mono text-xs">{lead.ip}</span>
+                    {sameIp > 0 && (
+                      <span className={`ml-2 rounded px-1.5 py-0.5 text-xs ${sameIp >= 3 ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
+                        {sameIp} đơn khác cùng IP
+                      </span>
+                    )}
+                  </VisitItem>
+                )}
+              </dl>
+              {lead.ip && <p className="mt-3 text-xs text-gray-500">IP tự xóa sau 90 ngày.</p>}
+            </section>
+          )}
+
           {customer && (
             <section className="rounded-xl bg-white p-5 ring-1 ring-black/5">
               <h2 className="mb-1 font-semibold">Khách hàng</h2>
@@ -247,6 +292,15 @@ function Item({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-gray-500">{label}</dt>
       <dd className="font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function VisitItem({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-gray-500">{label}</dt>
+      <dd className="break-words">{children}</dd>
     </div>
   );
 }

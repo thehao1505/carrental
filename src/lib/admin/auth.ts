@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession, type SessionPayload } from "./session-token";
+import { STAFF_COOKIE } from "@/lib/visits/source";
 
 /**
  * The signed cookie, checked against the database: the account must still
@@ -54,6 +55,8 @@ export async function startSession(payload: SessionPayload) {
     path: "/admin",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
   });
+  // Not a credential: tells the visit counter this browser is staff's (src/features/visit-beacon.tsx).
+  store.set(STAFF_COOKIE, "1", { sameSite: "lax", path: "/", maxAge: 400 * 24 * 60 * 60 });
 }
 
 export async function endSession() {
