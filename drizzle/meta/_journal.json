@@ -29,6 +29,13 @@
       "when": 1797087833383,
       "tag": "0003_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797109462911,
+      "tag": "0004_rls_old_tables",
+      "breakpoints": true
     }
   ]
 }

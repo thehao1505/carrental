@@ -26,7 +26,7 @@ export const users = pgTable("users", {
   /** Sessions issued before this moment are rejected (see src/lib/admin/auth.ts). */
   passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 export const customers = pgTable(
   "customers",
@@ -42,7 +42,7 @@ export const customers = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("customers_phone_idx").on(t.phone), index("customers_email_idx").on(t.email)],
-);
+).enableRLS();
 
 export const leadStatuses = ["new", "contacted", "quoted", "won", "done", "lost"] as const;
 export type LeadStatus = (typeof leadStatuses)[number];
@@ -123,7 +123,7 @@ export const leads = pgTable(
     index("leads_created_idx").on(t.createdAt),
     index("leads_customer_idx").on(t.customerId),
   ],
-);
+).enableRLS();
 
 export const activityKinds = ["note", "call", "zalo", "status", "quote"] as const;
 export type ActivityKind = (typeof activityKinds)[number];
@@ -141,7 +141,7 @@ export const leadActivities = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("lead_activities_lead_idx").on(t.leadId)],
-);
+).enableRLS();
 
 /** Tiptap document JSON, rendered by src/features/tin-tuc/post-body.tsx. */
 export type PostBody = { type: "doc"; content?: unknown[] };
@@ -172,7 +172,7 @@ export const posts = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("posts_published_idx").on(t.status, t.publishedAt)],
-);
+).enableRLS();
 
 /**
  * Old slugs of published posts. When a slug changes, the old URL 308s to the
@@ -185,7 +185,7 @@ export const postRedirects = pgTable("post_redirects", {
     .notNull()
     .references(() => posts.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 /**
  * One row per visit to the public site (a browser tab, until it goes quiet for
