@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AlertCircle, CheckCircle2, ChevronDown, XCircle } from "lucide-react";
 import {
   analyzeSeo,
+  DESC_MAX_CHARS,
   DESC_MAX_PX,
   effectiveDescription,
   effectiveTitle,
@@ -72,7 +73,7 @@ type Props = SeoInput & {
  */
 export function SeoPanel(props: Props) {
   const measure = useMeasure();
-  const report = analyzeSeo({ ...props, measure });
+  const report = analyzeSeo(props);
   const [open, setOpen] = useState(true);
   const [device, setDevice] = useState<"desktop" | "mobile">("mobile");
   const [preview, setPreview] = useState<"google" | "social">("google");
@@ -81,7 +82,7 @@ export function SeoPanel(props: Props) {
   const tone = report.score >= 80 ? "bg-emerald-600" : report.score >= 50 ? "bg-amber-500" : "bg-red-600";
   const readMinutes = Math.max(1, Math.round(report.facts.words / 220));
   const titleOver = report.titlePx > TITLE_MAX_PX;
-  const descOver = report.descPx > DESC_MAX_PX;
+  const descOver = description.length > DESC_MAX_CHARS;
 
   const order = { bad: 0, warn: 1, good: 2 };
   const groups = (Object.keys(GROUP_LABEL) as CheckGroup[])
@@ -155,7 +156,7 @@ export function SeoPanel(props: Props) {
           maxLength={300}
           className={field}
         />
-        <Meter value={report.descPx} max={DESC_MAX_PX} min={DESC_MAX_PX * 0.72} />
+        <Meter value={description.length} max={DESC_MAX_CHARS} min={120} />
         <span className={`mt-1 block text-xs ${descOver || (description.length > 0 && description.length < 120) ? "text-amber-700" : "text-gray-500"}`}>
           {description.length}/160 ký tự · để trống = dùng mô tả ngắn
         </span>

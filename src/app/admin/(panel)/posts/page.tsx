@@ -5,7 +5,7 @@ import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/admin/auth";
 import { dateTime } from "@/features/admin/format";
-import { analyzeSeo, parseKeywords } from "@/features/admin/seo/analyze";
+import { parseKeywords, scorePosts } from "@/features/admin/seo/analyze";
 import { getLinkTargets } from "@/lib/posts/link-targets";
 
 export const metadata: Metadata = { title: "Bài viết" };
@@ -18,15 +18,10 @@ export default async function PostsPage() {
   const now = Date.now();
   const knownPaths = linkTargets.map((t) => t.href);
   // The same checklist as the editor, so the list shows which posts need work.
+  const reports = scorePosts(rows, knownPaths);
   const seo = new Map(
     rows.map((p) => {
-      const report = analyzeSeo({
-        ...p,
-        coverUrl: p.coverUrl ?? "",
-        publishedSlug: p.status === "published" ? p.slug : undefined,
-        siblings: rows.filter((o) => o.id !== p.id),
-        knownPaths,
-      });
+      const report = reports.get(p.id)!;
       const worst = report.checks.filter((c) => c.status === "bad" && c.weight > 0).sort((a, b) => b.weight - a.weight)[0];
       return [p.id, { score: report.score, keyword: parseKeywords(p.focusKeyword)[0] ?? "", worst: worst?.label }];
     }),

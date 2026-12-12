@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, ExternalLink, XCircle } from "lucide-react";
-import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/admin/auth";
-import { getSiteAudit, type AuditedPage } from "@/lib/admin/site-audit";
-import { ISSUE_LABEL, PAGE_GROUP_LABEL, type PageCheck, type PageCheckGroup } from "@/features/admin/seo/page-audit";
+import { getSiteCrawl, scoreSite, type AuditedPage } from "@/lib/admin/site-audit";
+import { GROUP_LABEL, ISSUE_LABEL, type Check, type CheckGroup } from "@/features/admin/seo/analyze";
+import { getLinkTargets } from "@/lib/posts/link-targets";
 import { dateTime } from "@/features/admin/format";
 import { StatTile } from "@/features/admin/analytics/stat-tile";
 import { rerunAudit } from "./actions";
@@ -33,24 +33,25 @@ const icon = {
 const order = { bad: 0, warn: 1, good: 2 };
 
 /** Weight lost by each failing check, so the summary leads with what costs most. */
-const cost = (c: PageCheck) => c.weight * (c.status === "bad" ? 1 : c.status === "warn" ? 0.5 : 0);
+const cost = (c: Check) => c.weight * (c.status === "bad" ? 1 : c.status === "warn" ? 0.5 : 0);
 
 export default async function SeoPage({ searchParams }: Props) {
   await requireUser();
   const sp = await searchParams;
   const show: FilterKey = sp.show && sp.show in filters ? (sp.show as FilterKey) : "all";
-  const [audit, posts] = await Promise.all([
-    getSiteAudit(),
-    getDb().then((db) => db.select({ id: schema.posts.id, slug: schema.posts.slug }).from(schema.posts).where(eq(schema.posts.status, "published"))),
-  ]);
-  const postIds = new Map(posts.map((p) => [`/tin-tuc/${p.slug}`, p.id]));
-
-  const all = audit.pages;
+  const [audit, posts, linkTargets] = await Promise.all([getSiteCrawl(), getDb().then((db) => db.select().from(schema.posts)), getLinkTargets()]);
+  // Scored on every visit (cheap): posts exactly as in the editor, other
+  // pages by the same checklist, all against each other.
+  const all = scoreSite(
+    audit,
+    posts,
+    linkTargets.map((t) => t.href),
+  );
   const pages = all.filter(filters[show].match).sort((a, b) => a.score - b.score || a.path.localeCompare(b.path));
   const avg = pages.length ? Math.round(pages.reduce((s, p) => s + p.score, 0) / pages.length) : null;
 
   // The same problem on many pages usually has one cause (a shared template).
-  const common = new Map<string, { label: string; status: PageCheck["status"]; pages: number; cost: number }>();
+  const common = new Map<string, { label: string; status: Check["status"]; pages: number; cost: number }>();
   for (const p of pages)
     for (const c of p.checks.filter((c) => c.status !== "good")) {
       const prev = common.get(c.id);
@@ -61,7 +62,7 @@ export default async function SeoPage({ searchParams }: Props) {
         cost: (prev?.cost ?? 0) + cost(c),
       });
     }
-  const top = [...common.values()].sort((a, b) => b.cost - a.cost).slice(0, 8);
+  const top = [...common.values()].sort((a, b) => b.cost - a.cost || b.pages - a.pages).slice(0, 10);
 
   return (
     <div className="space-y-5">
@@ -69,7 +70,7 @@ export default async function SeoPage({ searchParams }: Props) {
         <div>
           <h1 className="text-2xl font-bold">SEO các trang</h1>
           <p className="text-sm text-gray-500">
-            Chấm từ HTML thật của {all.length} trang trong sitemap · lúc {dateTime(new Date(audit.ranAt))}
+            {all.length} trang trong sitemap, chấm cùng một tiêu chí · tải trang lúc {dateTime(new Date(audit.ranAt))}
           </p>
         </div>
         <form action={rerunAudit}>
@@ -121,8 +122,8 @@ export default async function SeoPage({ searchParams }: Props) {
         {pages.map((p) => {
           const issues = p.checks.filter((c) => c.status !== "good").sort((a, b) => order[a.status] - order[b.status] || cost(b) - cost(a));
           const passed = p.checks.length - issues.length;
-          const postId = postIds.get(p.path);
-          const groups = (Object.keys(PAGE_GROUP_LABEL) as PageCheckGroup[])
+          const postId = p.postId;
+          const groups = (Object.keys(GROUP_LABEL) as CheckGroup[])
             .map((g) => ({ g, checks: issues.filter((c) => c.group === g) }))
             .filter((x) => x.checks.length);
           return (
@@ -135,6 +136,9 @@ export default async function SeoPage({ searchParams }: Props) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.path}</span>
                     <span className="block truncate text-xs text-gray-500">{p.title || "(không có tiêu đề)"}</span>
+                    {p.keyword !== undefined && <span className="block truncate text-xs text-gray-500">
+                      {p.keyword === null ? "Không nhắm từ khóa" : p.keyword ? <>Từ khóa: <span className="text-gray-700">{p.keyword}</span></> : <span className="text-red-700">Chưa có từ khóa</span>}
+                    </span>}
                   </span>
                   <span className="shrink-0 text-xs text-gray-500">
                     {issues.length ? `${issues.length} điểm cần sửa` : "Đạt hết"}
@@ -150,17 +154,22 @@ export default async function SeoPage({ searchParams }: Props) {
                         Sửa bài viết
                       </Link>
                     )}
-                    {p.kind === "page" && <span className="text-gray-500">Trang dịch vụ: nội dung nằm trong code, nhờ lập trình viên sửa.</span>}
+                    {postId ? (
+                      <span className="text-gray-500">Điểm giống hệt khung SEO trong trình soạn thảo bài.</span>
+                    ) : (
+                      <span className="text-gray-500">Nội dung trang nằm trong code, từ khóa khai báo ở src/lib/seo/page-keywords.ts: nhờ lập trình viên sửa.</span>
+                    )}
                   </div>
                   {groups.map(({ g, checks }) => (
                     <div key={g}>
-                      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">{PAGE_GROUP_LABEL[g]}</h3>
+                      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">{GROUP_LABEL[g]}</h3>
                       <ul className="space-y-1.5">
                         {checks.map((c) => (
                           <li key={c.id} className="flex items-start gap-2">
                             {icon[c.status]}
                             <span>
                               <span className="text-gray-900">{c.label}</span>
+                              {c.weight === 0 && c.group !== "tech" && <span className="text-gray-500"> · không tính điểm</span>}
                               {c.detail && <span className="block text-gray-600">{c.detail}</span>}
                             </span>
                           </li>

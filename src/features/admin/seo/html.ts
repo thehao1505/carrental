@@ -9,6 +9,8 @@
 export type PageImage = { src: string; alt: string | null; inMain: boolean };
 export type PageAnchor = { href: string; text: string; inMain: boolean };
 export type PageHeading = { level: number; text: string; inMain: boolean };
+/** Headings and paragraphs inside <main>, in reading order. */
+export type PageBlock = { kind: "h"; level: number; text: string } | { kind: "p"; text: string };
 
 export type PageFacts = {
   lang: string;
@@ -24,6 +26,7 @@ export type PageFacts = {
   anchors: PageAnchor[];
   /** Visible text inside <main>, or the whole <body> when there is no <main>. */
   mainText: string;
+  blocks: PageBlock[];
   hasMain: boolean;
 };
 
@@ -65,6 +68,7 @@ export function readPage(html: string): PageFacts {
     images: [],
     anchors: [],
     mainText: "",
+    blocks: [],
     hasMain: false,
   };
   const bodyText: string[] = [];
@@ -76,6 +80,7 @@ export function readPage(html: string): PageFacts {
   let anchorDepth = 0;
   let inTitle = false;
   const titleText: string[] = [];
+  let para: string[] | null = null;
 
   const tagRe = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
   let last = 0;
@@ -89,6 +94,7 @@ export function readPage(html: string): PageFacts {
     if (mainDepth > 0) mainText.push(chunk);
     heading?.text.push(chunk);
     anchor?.text.push(chunk);
+    para?.push(chunk);
   };
 
   while ((m = tagRe.exec(html))) {
@@ -137,6 +143,14 @@ export function readPage(html: string): PageFacts {
         if (rel.includes("alternate") && a.hreflang) facts.alternates[a.hreflang.toLowerCase()] = a.href ?? "";
         break;
       }
+      case "p":
+        if (!closing && !para && mainDepth > 0) para = [];
+        else if (closing && para) {
+          const t = clean(para.join(""));
+          if (t) facts.blocks.push({ kind: "p", text: t });
+          para = null;
+        }
+        break;
       case "main":
         if (closing) mainDepth = Math.max(0, mainDepth - 1);
         else {
@@ -167,7 +181,9 @@ export function readPage(html: string): PageFacts {
         if (/^h[1-6]$/.test(name)) {
           if (!closing) heading = { level: Number(name[1]), text: [], inMain: mainDepth > 0 };
           else if (heading) {
-            facts.headings.push({ level: heading.level, text: clean(heading.text.join("")), inMain: heading.inMain });
+            const text = clean(heading.text.join(""));
+            facts.headings.push({ level: heading.level, text, inMain: heading.inMain });
+            if (heading.inMain) facts.blocks.push({ kind: "h", level: heading.level, text });
             heading = null;
           }
         }

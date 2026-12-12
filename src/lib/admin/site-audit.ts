@@ -1,19 +1,23 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { siteUrl } from "@/lib/i18n/routes";
-import { norm } from "@/features/admin/seo/analyze";
-import { decodeEntities, readPage, type PageFacts } from "@/features/admin/seo/html";
-import { auditPage, type PageCheck } from "@/features/admin/seo/page-audit";
+import { PAGE_KEYWORDS } from "@/lib/seo/page-keywords";
+import { analyzeDoc, parseKeywords, postSibling, scorePosts, type Check, type ScorablePost, type SeoSibling } from "@/features/admin/seo/analyze";
+import { decodeEntities, readPage } from "@/features/admin/seo/html";
+import { pageData, templateChecks, type PageData } from "@/features/admin/seo/page-audit";
 
 /**
- * Scores every URL in the live sitemap from the HTML visitors and Google get,
- * so the result reflects what is deployed, not this checkout. Cached for a
- * few hours under SITE_AUDIT_TAG; /admin/seo has a button to run it again.
+ * /admin/seo in two steps. `getSiteCrawl` fetches every URL in the live
+ * sitemap and keeps what scoring needs (cached for hours: it is the slow
+ * part). `scoreSite` then scores each page on every request with the one
+ * checklist in analyze.ts: posts from the database exactly as the editor
+ * does, other pages from their HTML, all against each other, so keyword
+ * clashes between a post and a service page show up.
  */
 
 export const SITE_AUDIT_TAG = "seo-audit";
 
-export type AuditedPage = {
+export type CrawledPage = {
   url: string;
   path: string;
   lang: "vi" | "en";
@@ -22,11 +26,20 @@ export type AuditedPage = {
   status: number;
   ms: number;
   title: string;
-  score: number;
-  checks: PageCheck[];
+  template: Check[];
+  /** Non-news pages that loaded: what the checklist reads. */
+  data?: PageData;
 };
 
-export type SiteAudit = { ranAt: string; pages: AuditedPage[]; error?: string };
+export type SiteCrawl = { ranAt: string; pages: CrawledPage[]; error?: string };
+
+export type AuditedPage = Omit<CrawledPage, "data" | "template"> & {
+  score: number;
+  checks: Check[];
+  postId?: number;
+  /** Main focus keyword; null = the page targets none; undefined = unknown. */
+  keyword?: string | null;
+};
 
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 20_000;
@@ -37,19 +50,6 @@ async function sitemapUrls(): Promise<string[]> {
   if (!res.ok) throw new Error(`sitemap.xml trả về ${res.status}`);
   const xml = await res.text();
   return [...new Set([...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) => decodeEntities(m[1])))];
-}
-
-type Fetched = { url: string; status: number; ms: number; facts: PageFacts | null };
-
-async function fetchPage(url: string): Promise<Fetched> {
-  const t0 = Date.now();
-  try {
-    const res = await fetch(url, { headers: HEADERS, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const facts = res.status === 200 ? readPage(await res.text()) : null;
-    return { url, status: res.status, ms: Date.now() - t0, facts };
-  } catch {
-    return { url, status: 0, ms: Date.now() - t0, facts: null };
-  }
 }
 
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -66,9 +66,9 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return out;
 }
 
-const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, "") || "/";
+const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, "").replace(/\/+$/, "") || "/";
 
-export async function runSiteAudit(): Promise<SiteAudit> {
+async function crawl(): Promise<SiteCrawl> {
   const ranAt = new Date().toISOString();
   let urls: string[];
   try {
@@ -77,39 +77,75 @@ export async function runSiteAudit(): Promise<SiteAudit> {
     return { ranAt, pages: [], error: e instanceof Error ? e.message : "Không đọc được sitemap" };
   }
   const sitemap = new Set(urls.flatMap((u) => [u, u.replace(/\/+$/, "")]));
-  const fetched = await mapLimit(urls, CONCURRENCY, fetchPage);
 
-  const groupBy = (key: (f: PageFacts) => string) => {
-    const map = new Map<string, string[]>();
-    for (const f of fetched) {
-      const k = f.facts ? norm(key(f.facts)) : "";
-      if (k) map.set(k, [...(map.get(k) ?? []), f.url]);
-    }
-    return (f: Fetched) => (map.get(norm(f.facts ? key(f.facts) : "")) ?? []).filter((u) => u !== f.url).map(pathOf);
-  };
-  const sameTitle = groupBy((f) => f.title);
-  const sameDescription = groupBy((f) => f.meta.description ?? "");
-
-  const pages = fetched.map((f): AuditedPage => {
-    const path = pathOf(f.url);
+  const pages = await mapLimit(urls, CONCURRENCY, async (url): Promise<CrawledPage> => {
+    const path = pathOf(url);
     const base = {
-      url: f.url,
+      url,
       path,
       lang: path === "/en" || path.startsWith("/en/") ? ("en" as const) : ("vi" as const),
       kind: path.startsWith("/tin-tuc/") ? ("news" as const) : ("page" as const),
-      status: f.status,
-      ms: f.ms,
     };
-    if (!f.facts) {
-      const label = f.status === 0 ? "Không tải được trang" : `Trang trả về mã ${f.status}`;
-      const detail = f.status >= 300 && f.status < 400 ? "Sitemap chỉ nên chứa địa chỉ cuối cùng, không phải địa chỉ chuyển hướng." : "Google sẽ gỡ trang khỏi kết quả nếu lỗi kéo dài.";
-      return { ...base, title: "", score: 0, checks: [{ id: "status", group: "tech", label, status: "bad", detail, weight: 3 }] };
+    const t0 = Date.now();
+    try {
+      const res = await fetch(url, { headers: HEADERS, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (res.status !== 200) return { ...base, status: res.status, ms: Date.now() - t0, title: "", template: [] };
+      const page = readPage(await res.text());
+      const template = templateChecks(page, url, sitemap);
+      const data = base.kind === "page" ? pageData(page, { path, template }) : undefined;
+      return { ...base, status: 200, ms: Date.now() - t0, title: page.title, template, data };
+    } catch {
+      return { ...base, status: 0, ms: Date.now() - t0, title: "", template: [] };
     }
-    const { checks, score } = auditPage(f.facts, { url: f.url, sitemap, sameTitle: sameTitle(f), sameDescription: sameDescription(f) });
-    return { ...base, title: f.facts.title, score, checks };
   });
-
   return { ranAt, pages };
 }
 
-export const getSiteAudit = unstable_cache(runSiteAudit, ["seo-audit", "v1"], { tags: [SITE_AUDIT_TAG], revalidate: 6 * 3600 });
+export const getSiteCrawl = unstable_cache(crawl, ["seo-audit", "v2"], { tags: [SITE_AUDIT_TAG], revalidate: 6 * 3600 });
+
+const keywordsFor = (path: string) => (path in PAGE_KEYWORDS ? PAGE_KEYWORDS[path] : "");
+
+/** Every crawled page scored now, against the current posts and page keywords. */
+export function scoreSite(crawl: SiteCrawl, posts: (ScorablePost & { status: "draft" | "published" })[], knownPaths: string[]): AuditedPage[] {
+  const postReports = scorePosts(posts, knownPaths);
+  const postByPath = new Map(posts.filter((p) => p.status === "published").map((p) => [`/tin-tuc/${p.slug}`, p]));
+  const pageSiblings: SeoSibling[] = crawl.pages.flatMap((p) =>
+    p.data ? [{ path: p.path, label: `trang ${p.path}`, title: p.data.title, description: p.data.description, keyword: parseKeywords(keywordsFor(p.path) ?? "")[0] ?? "", live: true }] : [],
+  );
+  const postSiblings = posts.map(postSibling);
+
+  return crawl.pages.map(({ data, template, ...p }): AuditedPage => {
+    if (p.status !== 200) {
+      const label = p.status === 0 ? "Không tải được trang" : `Trang trả về mã ${p.status}`;
+      const detail = p.status >= 300 && p.status < 400 ? "Sitemap chỉ nên chứa địa chỉ cuối cùng, không phải địa chỉ chuyển hướng." : "Google sẽ gỡ trang khỏi kết quả nếu lỗi kéo dài.";
+      return { ...p, score: 0, checks: [{ id: "status", group: "tech", label, status: "bad", detail, weight: 1 }] };
+    }
+    const post = postByPath.get(p.path);
+    if (post) {
+      // The editor's report, plus the template checks only the live page can show.
+      const report = postReports.get(post.id)!;
+      return { ...p, postId: post.id, keyword: report.keywords[0] ?? "", score: report.score, checks: [...report.checks, ...template] };
+    }
+    if (!data) {
+      // A news URL with no published post behind it: hidden, deleted or renamed
+      // since the sitemap was built (it rebuilds hourly).
+      const missing: Check = {
+        id: "post-missing",
+        group: "tech",
+        label: "Không tìm thấy bài đã đăng ở đường dẫn này",
+        status: "bad",
+        detail: "Bài có trong sitemap nhưng trong hệ thống không có bài đã đăng nào ở đường dẫn này: có thể vừa bị ẩn, xóa hoặc đổi đường dẫn. Sitemap tự cập nhật trong vòng 1 giờ.",
+        weight: 1,
+      };
+      return { ...p, score: 0, checks: [missing, ...template] };
+    }
+    const keywords = keywordsFor(p.path);
+    const report = analyzeDoc({
+      ...data,
+      keywords,
+      siblings: [...pageSiblings.filter((s) => s.path !== p.path), ...postSiblings],
+      knownPaths,
+    });
+    return { ...p, keyword: keywords === null ? null : (report.keywords[0] ?? ""), score: report.score, checks: report.checks };
+  });
+}
