@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/admin/auth";
 import { PostEditor } from "@/features/admin/post-editor";
-import { getLinkTargets, getSeoSiblings } from "@/lib/posts/link-targets";
+import { getLinkTargets, getPageSiblings, getSeoSiblings } from "@/lib/posts/link-targets";
 import { ConfirmButton } from "@/features/admin/confirm-button";
 import { deletePost } from "../actions";
 
@@ -21,7 +21,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
   const [post] = await db.select().from(schema.posts).where(eq(schema.posts.id, id)).limit(1);
   if (!post) notFound();
   const { created } = await searchParams;
-  const [linkTargets, siblings] = await Promise.all([getLinkTargets(post.id), getSeoSiblings(post.id)]);
+  const [linkTargets, siblings, otherPages] = await Promise.all([getLinkTargets(post.id), getSeoSiblings(post.id), getPageSiblings()]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
@@ -37,7 +37,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
         </form>
       </div>
       {created && <p className="rounded-lg bg-forest-50 px-4 py-2 text-sm text-forest-700">Đã tạo bài viết.</p>}
-      <PostEditor post={post} linkTargets={linkTargets} siblings={siblings} />
+      <PostEditor post={post} linkTargets={linkTargets} siblings={siblings} otherPages={otherPages} />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/admin/auth";
 import { dateTime } from "@/features/admin/format";
 import { parseKeywords, scorePosts } from "@/features/admin/seo/analyze";
-import { getLinkTargets } from "@/lib/posts/link-targets";
+import { getLinkTargets, getPageSiblings } from "@/lib/posts/link-targets";
 
 export const metadata: Metadata = { title: "Bài viết" };
 
@@ -14,11 +14,11 @@ export default async function PostsPage() {
   await requireUser();
   const db = await getDb();
   const { posts } = schema;
-  const [rows, linkTargets] = await Promise.all([db.select().from(posts).orderBy(desc(posts.updatedAt)), getLinkTargets()]);
+  const [rows, linkTargets, otherPages] = await Promise.all([db.select().from(posts).orderBy(desc(posts.updatedAt)), getLinkTargets(), getPageSiblings()]);
   const now = Date.now();
   const knownPaths = linkTargets.map((t) => t.href);
   // The same checklist as the editor, so the list shows which posts need work.
-  const reports = scorePosts(rows, knownPaths);
+  const reports = scorePosts(rows, knownPaths, otherPages);
   const seo = new Map(
     rows.map((p) => {
       const report = reports.get(p.id)!;

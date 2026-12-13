@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/admin/auth";
 import { getSiteCrawl, scoreSite, type AuditedPage } from "@/lib/admin/site-audit";
 import { GROUP_LABEL, ISSUE_LABEL, type Check, type CheckGroup } from "@/features/admin/seo/analyze";
 import { getLinkTargets } from "@/lib/posts/link-targets";
+import { PAGE_KIND_LABEL } from "@/features/admin/seo/page-kinds";
 import { dateTime } from "@/features/admin/format";
 import { StatTile } from "@/features/admin/analytics/stat-tile";
 import { rerunAudit } from "./actions";
@@ -39,13 +40,21 @@ export default async function SeoPage({ searchParams }: Props) {
   await requireUser();
   const sp = await searchParams;
   const show: FilterKey = sp.show && sp.show in filters ? (sp.show as FilterKey) : "all";
-  const [audit, posts, linkTargets] = await Promise.all([getSiteCrawl(), getDb().then((db) => db.select().from(schema.posts)), getLinkTargets()]);
+  const db = await getDb();
+  const [audit, posts, linkTargets, pageRows] = await Promise.all([
+    getSiteCrawl(),
+    db.select().from(schema.posts),
+    getLinkTargets(),
+    // Read fresh, not through the site's cache: a save in the page editor shows here at once.
+    db.select().from(schema.pageSeo).catch(() => []),
+  ]);
   // Scored on every visit (cheap): posts exactly as in the editor, other
   // pages by the same checklist, all against each other.
   const all = scoreSite(
     audit,
     posts,
     linkTargets.map((t) => t.href),
+    pageRows,
   );
   const pages = all.filter(filters[show].match).sort((a, b) => a.score - b.score || a.path.localeCompare(b.path));
   const avg = pages.length ? Math.round(pages.reduce((s, p) => s + p.score, 0) / pages.length) : null;
@@ -137,6 +146,7 @@ export default async function SeoPage({ searchParams }: Props) {
                     <span className="block truncate font-medium">{p.path}</span>
                     <span className="block truncate text-xs text-gray-500">{p.title || "(không có tiêu đề)"}</span>
                     {p.keyword !== undefined && <span className="block truncate text-xs text-gray-500">
+                      {p.pageKind && <span className="text-gray-700">{PAGE_KIND_LABEL[p.pageKind]} · </span>}
                       {p.keyword === null ? "Không nhắm từ khóa" : p.keyword ? <>Từ khóa: <span className="text-gray-700">{p.keyword}</span></> : <span className="text-red-700">Chưa có từ khóa</span>}
                     </span>}
                   </span>
@@ -156,9 +166,14 @@ export default async function SeoPage({ searchParams }: Props) {
                     )}
                     {postId ? (
                       <span className="text-gray-500">Điểm giống hệt khung SEO trong trình soạn thảo bài.</span>
-                    ) : (
-                      <span className="text-gray-500">Nội dung trang nằm trong code, từ khóa khai báo ở src/lib/seo/page-keywords.ts: nhờ lập trình viên sửa.</span>
-                    )}
+                    ) : p.pageKind ? (
+                      <>
+                        <Link href={`/admin/seo/trang?path=${encodeURIComponent(p.path)}`} className="text-forest-700 hover:underline">
+                          Sửa SEO trang
+                        </Link>
+                        <span className="text-gray-500">Tiêu đề, mô tả, từ khóa sửa được ở đây; phần nội dung trang nằm trong code.</span>
+                      </>
+                    ) : null}
                   </div>
                   {groups.map(({ g, checks }) => (
                     <div key={g}>

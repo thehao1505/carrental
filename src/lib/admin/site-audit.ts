@@ -1,10 +1,11 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { siteUrl } from "@/lib/i18n/routes";
-import { PAGE_KEYWORDS } from "@/lib/seo/page-keywords";
-import { analyzeDoc, parseKeywords, postSibling, scorePosts, type Check, type ScorablePost, type SeoSibling } from "@/features/admin/seo/analyze";
+import { analyzeDoc, pageSibling, parseKeywords, postSibling, scorePosts, type Check, type ScorablePost, type SeoSibling } from "@/features/admin/seo/analyze";
 import { decodeEntities, readPage } from "@/features/admin/seo/html";
-import { pageData, templateChecks, type PageData } from "@/features/admin/seo/page-audit";
+import { DEFAULT_PAGE_SETTINGS, pageData, pageDocFrom, pageKeywords, templateChecks, type PageData, type PageSettings } from "@/features/admin/seo/page-audit";
+import type { PageSeoRow } from "@/lib/seo/page-seo";
+import type { PageKind } from "@/db/schema";
 
 /**
  * /admin/seo in two steps. `getSiteCrawl` fetches every URL in the live
@@ -39,6 +40,8 @@ export type AuditedPage = Omit<CrawledPage, "data" | "template"> & {
   postId?: number;
   /** Main focus keyword; null = the page targets none; undefined = unknown. */
   keyword?: string | null;
+  /** Coded pages: what the page is for (page_seo.kind). */
+  pageKind?: PageKind;
 };
 
 const CONCURRENCY = 6;
@@ -103,15 +106,27 @@ async function crawl(): Promise<SiteCrawl> {
 
 export const getSiteCrawl = unstable_cache(crawl, ["seo-audit", "v2"], { tags: [SITE_AUDIT_TAG], revalidate: 6 * 3600 });
 
-const keywordsFor = (path: string) => (path in PAGE_KEYWORDS ? PAGE_KEYWORDS[path] : "");
-
-/** Every crawled page scored now, against the current posts and page keywords. */
-export function scoreSite(crawl: SiteCrawl, posts: (ScorablePost & { status: "draft" | "published" })[], knownPaths: string[]): AuditedPage[] {
-  const postReports = scorePosts(posts, knownPaths);
-  const postByPath = new Map(posts.filter((p) => p.status === "published").map((p) => [`/tin-tuc/${p.slug}`, p]));
-  const pageSiblings: SeoSibling[] = crawl.pages.flatMap((p) =>
-    p.data ? [{ path: p.path, label: `trang ${p.path}`, title: p.data.title, description: p.data.description, keyword: parseKeywords(keywordsFor(p.path) ?? "")[0] ?? "", live: true }] : [],
+/** Every crawled page scored now, against the current posts and page settings. */
+export function scoreSite(
+  crawl: SiteCrawl,
+  posts: (ScorablePost & { status: "draft" | "published" })[],
+  knownPaths: string[],
+  pageRows: PageSeoRow[],
+): AuditedPage[] {
+  const settings = new Map(pageRows.map((r) => [r.path, r]));
+  const settingsFor = (path: string): PageSettings => settings.get(path) ?? DEFAULT_PAGE_SETTINGS;
+  const postReports = scorePosts(
+    posts,
+    knownPaths,
+    pageRows.filter((r) => r.kind !== "legal" && r.focusKeyword.trim()).map(pageSibling),
   );
+  const postByPath = new Map(posts.filter((p) => p.status === "published").map((p) => [`/tin-tuc/${p.slug}`, p]));
+  const pageSiblings: SeoSibling[] = crawl.pages.flatMap((p) => {
+    if (!p.data) return [];
+    const s = settingsFor(p.path);
+    const doc = pageDocFrom(p.data, s, []);
+    return [{ path: p.path, label: `trang ${p.path}`, title: doc.title, description: doc.description, keyword: parseKeywords(pageKeywords(s) ?? "")[0] ?? "", live: true }];
+  });
   const postSiblings = posts.map(postSibling);
 
   return crawl.pages.map(({ data, template, ...p }): AuditedPage => {
@@ -139,13 +154,24 @@ export function scoreSite(crawl: SiteCrawl, posts: (ScorablePost & { status: "dr
       };
       return { ...p, score: 0, checks: [missing, ...template] };
     }
-    const keywords = keywordsFor(p.path);
-    const report = analyzeDoc({
-      ...data,
-      keywords,
-      siblings: [...pageSiblings.filter((s) => s.path !== p.path), ...postSiblings],
-      knownPaths,
-    });
-    return { ...p, keyword: keywords === null ? null : (report.keywords[0] ?? ""), score: report.score, checks: report.checks };
+    const s = settingsFor(p.path);
+    const report = analyzeDoc(pageDocFrom(data, s, [...pageSiblings.filter((x) => x.path !== p.path), ...postSiblings], knownPaths));
+    const keywords = pageKeywords(s);
+    return { ...p, pageKind: s.kind, keyword: keywords === null ? null : (report.keywords[0] ?? ""), score: report.score, checks: report.checks };
   });
+}
+
+/** The siblings a coded page is checked against, for its live SEO editor. */
+export function pageEditorContext(crawl: SiteCrawl, path: string, posts: (ScorablePost & { status: "draft" | "published" })[], pageRows: PageSeoRow[]) {
+  const settings = new Map(pageRows.map((r) => [r.path, r]));
+  const siblings: SeoSibling[] = [
+    ...crawl.pages.flatMap((p) => {
+      if (!p.data || p.path === path) return [];
+      const s = settings.get(p.path) ?? DEFAULT_PAGE_SETTINGS;
+      const doc = pageDocFrom(p.data, s, []);
+      return [{ path: p.path, label: `trang ${p.path}`, title: doc.title, description: doc.description, keyword: parseKeywords(pageKeywords(s) ?? "")[0] ?? "", live: true }];
+    }),
+    ...posts.map(postSibling),
+  ];
+  return { data: crawl.pages.find((p) => p.path === path)?.data ?? null, siblings };
 }

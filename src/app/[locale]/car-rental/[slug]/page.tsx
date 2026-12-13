@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ThueXeSlugPage } from "@/features/thue-xe/thue-xe-card";
 import { getCarRentalData } from "@/lib/data";
 import {
@@ -14,11 +15,13 @@ import {
   routePaths,
   siteUrl,
   url,
+  carRentalPath,
   type Locale,
 } from "@/lib/i18n";
 import { requireLocale, resolveLocale } from "../../locale-params";
 import { priceFor } from "./prices";
 import { detailSeo } from "./seo";
+import { withPageSeo } from "@/lib/seo/page-seo";
 
 type Params = { params: Promise<{ locale: string; slug: string }> };
 type Vehicle = {
@@ -78,13 +81,13 @@ function buildFaqSchema(xe: Vehicle) {
   };
 }
 
-/**
- * The six vehicles are static data, so an unknown slug is never a page that
- * might exist later. Refusing to match it keeps arbitrary URLs from rendering a
- * page at all, rather than rendering one and calling notFound() from inside the
- * component.
+/*
+ * No `dynamicParams = false`: with it, Next 16 answers 404 (NoFallbackError)
+ * when a prerendered vehicle page is regenerated, which now happens whenever
+ * its SEO settings are saved in /admin/seo and hourly. Unknown slugs never get
+ * here anyway: src/proxy.ts 404s any car URL that isn't one of the six
+ * vehicles (isPublishedPath), and the page below calls notFound() as a backstop.
  */
-export const dynamicParams = false;
 
 export function generateStaticParams({
   params,
@@ -178,7 +181,7 @@ function buildBreadcrumbSchema(xe: Vehicle, locale: Locale) {
  * its bare error shell instead of the not-found boundary inside this layout —
  * the page component below is what 404s, and that keeps the site chrome.
  */
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+async function codeMetadata({ params }: Params): Promise<Metadata> {
   const { locale: rawLocale, slug } = await params;
   const locale = resolveLocale(rawLocale);
   const seo = detailSeo[locale];
@@ -232,6 +235,7 @@ export default async function CarRentalDetailPage({ params }: Params) {
   const locale = requireLocale(rawLocale);
   const items = getCarRentalData(locale);
   const xe = items.find((x) => x.slug === slug);
+  if (!xe) notFound();
   const dict = await getDictionary(locale);
   const faqSchema = xe ? buildFaqSchema(xe) : null;
 
@@ -269,4 +273,11 @@ export default async function CarRentalDetailPage({ params }: Params) {
       />
     </>
   );
+}
+
+/** The page's coded metadata, with the title and description set in /admin/seo applied. */
+export async function generateMetadata(props: Parameters<typeof codeMetadata>[0]): Promise<Metadata> {
+  const { locale: rawLocale, slug } = await props.params;
+  const locale = resolveLocale(rawLocale);
+  return withPageSeo(carRentalPath(slug, locale), await codeMetadata(props));
 }

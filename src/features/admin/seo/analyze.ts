@@ -1,5 +1,5 @@
 import { bodyFacts, countWords, isInternalLink, toSlug, type BodyFacts } from "@/features/tin-tuc/post-text";
-import { PAGE_KEYWORDS } from "@/lib/seo/page-keywords";
+import type { PageKind } from "@/db/schema";
 
 /**
  * The one SEO checklist for every page on the site: news posts (read from the
@@ -102,7 +102,8 @@ export type SeoSibling = {
 
 /** One page, whatever it is made of. */
 export type SeoDoc = {
-  kind: "article" | "page";
+  /** A news post, or what a coded page is for (page_seo.kind). */
+  kind: "article" | PageKind;
   path: string;
   /** The <title> Google shows. */
   title: string;
@@ -162,7 +163,13 @@ export const norm = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+
  * Thuột" answers "thuê xe 7 chỗ buôn ma thuột", as it does for Google.
  */
 const FILLER = /(?<![\p{L}\p{N}])(tại|ở|của|và|với|in|at|for|of|the|a|an|and|with)(?![\p{L}\p{N}])/gu;
-const loose = (s: string) => norm(s).replace(/[–—-]/g, " ").replace(FILLER, " ").replace(/\s+/g, " ").trim();
+const loose = (s: string) =>
+  norm(s)
+    .replace(/[–—:;,|()"“”]/g, " ")
+    .replace(/(?<![\p{L}\p{N}])-|-(?![\p{L}\p{N}])/gu, " ")
+    .replace(FILLER, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** Whole-phrase matches, case-insensitive, ignoring linking words. */
 function occurrences(haystack: string, needle: string): number {
@@ -209,7 +216,13 @@ const list = (items: string[], n = 2) => items.slice(0, n).map((t) => `"${t}"`).
 const pathOf = (href: string) => href.replace(/^https?:\/\/(www\.)?dvdldaiduong\.com/i, "").replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
 
 /** Length thresholds by what the page is for. Everything else is the same for all pages. */
-const WORDS = { article: { good: 800, ok: 400 }, page: { good: 300, ok: 150 } } as const;
+const WORDS: Record<SeoDoc["kind"], { good: number; ok: number }> = {
+  article: { good: 800, ok: 400 },
+  service: { good: 300, ok: 150 },
+  // Booking, contact, about, the news index, legal pages: they do a job, not rank on depth.
+  utility: { good: 150, ok: 75 },
+  legal: { good: 150, ok: 75 },
+};
 
 export type SeoReport = { checks: Check[]; score: number; facts: BodyFacts; keywords: string[]; titlePx: number; descPx: number };
 
@@ -354,7 +367,13 @@ export function analyzeDoc(doc: SeoDoc): SeoReport {
     "words",
     `${w.toLocaleString("vi-VN")} chữ`,
     w >= need.good ? "good" : w >= need.ok ? "warn" : "bad",
-    w < need.good ? (article ? `Bài hướng dẫn nên từ ${need.good} chữ để đủ sâu.` : `Trang nên có từ ${need.good} chữ nội dung: giá, lộ trình, câu hỏi thường gặp…`) : undefined,
+    w < need.good
+      ? article
+        ? `Bài hướng dẫn nên từ ${need.good} chữ để đủ sâu.`
+        : doc.kind === "service"
+          ? `Trang dịch vụ nên có từ ${need.good} chữ nội dung: giá, lộ trình, câu hỏi thường gặp…`
+          : `Trang nên có từ ${need.good} chữ giải thích cho khách.`
+      : undefined,
     2,
   );
   const h2 = facts.headings.filter((h) => h.level === 2).length;
@@ -497,6 +516,8 @@ export type SeoInput = {
   siblings?: SiblingPost[];
   /** Live internal paths (service pages, published posts), to catch dead links. */
   knownPaths?: string[];
+  /** The coded pages' keywords (pageSibling), for the keyword clash check. */
+  otherPages?: SeoSibling[];
 };
 
 export const postSibling = (p: SiblingPost): SeoSibling => ({
@@ -509,12 +530,18 @@ export const postSibling = (p: SiblingPost): SeoSibling => ({
 });
 
 /**
- * The other pages, as a post sees them: their keywords (from page-keywords.ts),
- * so a post can't quietly chase a service page's phrase.
+ * A coded page as a post sees it: only its keyword (from page_seo), so a post
+ * can't quietly chase a service page's phrase. Its title and description
+ * aren't known without the rendered page, so they don't take part.
  */
-const PAGE_SIBLINGS: SeoSibling[] = Object.entries(PAGE_KEYWORDS)
-  .filter(([, k]) => k)
-  .map(([path, k]) => ({ path, label: `trang ${path}`, title: "", description: "", keyword: parseKeywords(k!)[0] ?? "", live: true }));
+export const pageSibling = (row: { path: string; focusKeyword: string }): SeoSibling => ({
+  path: row.path,
+  label: `trang ${row.path}`,
+  title: "",
+  description: "",
+  keyword: parseKeywords(row.focusKeyword)[0] ?? "",
+  live: true,
+});
 
 export function postDoc(input: SeoInput): SeoDoc {
   const locked = Boolean(input.publishedSlug);
@@ -531,7 +558,7 @@ export function postDoc(input: SeoInput): SeoDoc {
     excerpt: input.excerpt,
     noindex: Boolean(input.noindex),
     pathLocked: locked,
-    siblings: [...(input.siblings ?? []).map(postSibling), ...PAGE_SIBLINGS],
+    siblings: [...(input.siblings ?? []).map(postSibling), ...(input.otherPages ?? [])],
     knownPaths: input.knownPaths,
     fixes: { slug: !locked, description: !input.metaDescription.trim() },
   };
@@ -549,10 +576,10 @@ export type ScorablePost = SiblingPost & {
 
 /**
  * Every post's report, from the same inputs the editor gets (all other posts
- * as siblings, live link targets). The posts list and /admin/seo both use
+ * and the coded pages' keywords as siblings, live link targets). The posts list and /admin/seo both use
  * this, so a post scores the same wherever it is shown.
  */
-export function scorePosts(rows: ScorablePost[], knownPaths: string[]): Map<number, SeoReport> {
+export function scorePosts(rows: ScorablePost[], knownPaths: string[], otherPages: SeoSibling[]): Map<number, SeoReport> {
   return new Map(
     rows.map((p) => [
       p.id,
@@ -562,6 +589,7 @@ export function scorePosts(rows: ScorablePost[], knownPaths: string[]): Map<numb
         publishedSlug: p.status === "published" ? p.slug : undefined,
         siblings: rows.filter((o) => o.id !== p.id),
         knownPaths,
+        otherPages,
       }),
     ]),
   );

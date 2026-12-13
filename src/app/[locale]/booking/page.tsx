@@ -6,8 +6,9 @@ import { buildMetadata } from "../page-seo";
 import { JsonLd } from "../json-ld";
 import { bookingSeo } from "./seo";
 import { quickPlaces } from "./places";
+import { withPageSeo } from "@/lib/seo/page-seo";
 
-export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
+async function codeMetadata({ params }: LocaleParams): Promise<Metadata> {
   const locale = resolveLocale((await params).locale);
   return buildMetadata("booking", locale, bookingSeo[locale]);
 }
@@ -27,4 +28,10 @@ export default async function BookingPage({ params }: LocaleParams) {
       />
     </>
   );
+}
+
+/** The page's coded metadata, with the title and description set in /admin/seo applied. */
+export async function generateMetadata(props: Parameters<typeof codeMetadata>[0]): Promise<Metadata> {
+  const locale = resolveLocale((await props.params).locale);
+  return withPageSeo(path("booking", locale), await codeMetadata(props));
 }

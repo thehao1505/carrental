@@ -223,3 +223,30 @@ export type Lead = typeof leads.$inferSelect;
 export type LeadActivity = typeof leadActivities.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type Visit = typeof visits.$inferSelect;
+
+/**
+ * What a page that isn't a news post is for, which sets how it is scored
+ * (src/features/admin/seo/analyze.ts): a service page targets a search
+ * phrase and needs real content; a utility page (booking, contact, about,
+ * the news index) may target one; a legal page targets none.
+ */
+export const pageKinds = ["service", "utility", "legal"] as const;
+export type PageKind = (typeof pageKinds)[number];
+
+/**
+ * SEO settings for the site's coded pages, edited in /admin/seo. Keyed by
+ * public path ("/thue-xe/thue-xe-7-cho", "/en/pricing"). An empty title or
+ * description means the page keeps the copy written in its code; a filled one
+ * replaces it (src/lib/seo/page-seo.ts). The suggested_* columns hold drafts
+ * offered in the editor, never shown on the site.
+ */
+export const pageSeo = pgTable("page_seo", {
+  path: text("path").primaryKey(),
+  kind: text("kind").$type<PageKind>().notNull().default("service"),
+  focusKeyword: text("focus_keyword").notNull().default(""),
+  seoTitle: text("seo_title").notNull().default(""),
+  metaDescription: text("meta_description").notNull().default(""),
+  suggestedTitle: text("suggested_title").notNull().default(""),
+  suggestedDescription: text("suggested_description").notNull().default(""),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();

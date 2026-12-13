@@ -18,6 +18,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { requireLocale, resolveLocale, type LocaleParams } from "./locale-params";
+import { withPageSeo } from "@/lib/seo/page-seo";
 
 /**
  * Blog posts come from /admin and have no `language` field, so they exist only
@@ -32,7 +33,7 @@ const hasNewsContent = (locale: Locale) => locale === defaultLocale;
  * its bare error shell instead of the not-found boundary inside this layout —
  * the page component below is what 404s, and that keeps the site chrome.
  */
-export async function generateMetadata({
+async function codeMetadata({
   params,
 }: LocaleParams): Promise<Metadata> {
   const locale = resolveLocale((await params).locale);
@@ -207,4 +208,10 @@ export default async function Home({ params }: LocaleParams) {
       />
     </>
   );
+}
+
+/** The page's coded metadata, with the title and description set in /admin/seo applied. */
+export async function generateMetadata(props: Parameters<typeof codeMetadata>[0]): Promise<Metadata> {
+  const locale = resolveLocale((await props.params).locale);
+  return withPageSeo(path("home", locale), await codeMetadata(props));
 }

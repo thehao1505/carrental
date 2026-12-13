@@ -24,7 +24,7 @@ import type { Post } from "@/db/schema";
 import { savePost, type PostState } from "@/app/admin/(panel)/posts/actions";
 import { slugify } from "./slugify";
 import { SeoPanel } from "./seo/seo-panel";
-import type { SiblingPost } from "./seo/analyze";
+import type { SeoSibling, SiblingPost } from "./seo/analyze";
 import { LinkDialog, type LinkTarget } from "./link-dialog";
 import { uploadImage } from "./upload-image";
 
@@ -46,9 +46,11 @@ type Props = {
   linkTargets: LinkTarget[];
   /** Other posts, for the duplicate keyword / title / description checks. */
   siblings: SiblingPost[];
+  /** The coded pages' keywords, for the keyword clash check. */
+  otherPages: SeoSibling[];
 };
 
-export function PostEditor({ post, linkTargets, siblings }: Props) {
+export function PostEditor({ post, linkTargets, siblings, otherPages }: Props) {
   const [state, action, pending] = useActionState<PostState, FormData>(savePost, {});
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
@@ -204,6 +206,7 @@ export function PostEditor({ post, linkTargets, siblings }: Props) {
           publishedSlug={wasPublished ? post?.slug : undefined}
           coverWidth={coverSize?.url === coverUrl ? coverSize.width : null}
           siblings={siblings}
+          otherPages={otherPages}
           knownPaths={knownPaths}
           onChange={(patch) => {
             setSeo((prev) => ({ ...prev, ...patch }));

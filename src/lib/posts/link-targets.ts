@@ -2,7 +2,8 @@ import "server-only";
 import { desc, eq, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { LinkTarget } from "@/features/admin/link-dialog";
-import type { SiblingPost } from "@/features/admin/seo/analyze";
+import { pageSibling, type SeoSibling, type SiblingPost } from "@/features/admin/seo/analyze";
+import { getPageSeoRows } from "@/lib/seo/page-seo";
 import { serviceLinks } from "@/app/[locale]/news/[slug]/related-services";
 import { carRentalPath, carRentalSlugs } from "@/lib/i18n";
 
@@ -37,6 +38,11 @@ export async function getLinkTargets(excludePostId?: number): Promise<LinkTarget
   );
   posts.filter((p) => p.id !== excludePostId).forEach((p) => push({ label: p.title, href: `/tin-tuc/${p.slug}`, group: "Bài viết" }));
   return out;
+}
+
+/** The coded pages that target a keyword, for the posts' keyword clash check. */
+export async function getPageSiblings(): Promise<SeoSibling[]> {
+  return (await getPageSeoRows()).filter((r) => r.kind !== "legal" && r.focusKeyword.trim()).map(pageSibling);
 }
 
 /** Every other post, for the editor's duplicate keyword, title and description checks. */

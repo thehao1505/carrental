@@ -1,5 +1,6 @@
 import { countWords, type BodyFacts } from "@/features/tin-tuc/post-text";
-import type { Check, CheckStatus, SeoDoc } from "./analyze";
+import type { PageKind } from "@/db/schema";
+import type { Check, CheckStatus, SeoDoc, SeoSibling } from "./analyze";
 import type { PageFacts } from "./html";
 
 /**
@@ -46,13 +47,37 @@ export function contentFacts(page: PageFacts): BodyFacts {
   };
 }
 
-/** Everything the checklist needs from the page itself; keywords and the other pages come at scoring time. */
-export type PageData = Omit<SeoDoc, "keywords" | "siblings" | "knownPaths">;
+/** Everything the checklist needs from the page itself; its settings and the other pages come at scoring time. */
+export type PageData = Omit<SeoDoc, "kind" | "keywords" | "siblings" | "knownPaths">;
+
+/** A page's row in page_seo, or the defaults when it has none. */
+export type PageSettings = { kind: PageKind; focusKeyword: string; seoTitle: string; metaDescription: string };
+export const DEFAULT_PAGE_SETTINGS: PageSettings = { kind: "service", focusKeyword: "", seoTitle: "", metaDescription: "" };
+
+/** Legal pages target no phrase; a utility page only if one is set. */
+export const pageKeywords = (s: PageSettings): string | null =>
+  s.kind === "legal" || (s.kind === "utility" && !s.focusKeyword.trim()) ? null : s.focusKeyword;
+
+/**
+ * The page as the checklist sees it with these settings: a title or
+ * description set in /admin replaces what the page rendered. Used by
+ * /admin/seo and live in the page's SEO editor, so both agree.
+ */
+export function pageDocFrom(data: PageData, s: PageSettings, siblings: SeoSibling[], knownPaths?: string[]): SeoDoc {
+  return {
+    ...data,
+    kind: s.kind,
+    title: s.seoTitle.trim() || data.title,
+    description: s.metaDescription.trim() || data.description,
+    keywords: pageKeywords(s),
+    siblings,
+    knownPaths,
+  };
+}
 
 export function pageData(page: PageFacts, opts: { path: string; template: Check[] }): PageData {
   const h1s = page.headings.filter((h) => h.level === 1);
   return {
-    kind: "page",
     path: opts.path,
     title: page.title,
     h1: h1s[0]?.text ?? "",

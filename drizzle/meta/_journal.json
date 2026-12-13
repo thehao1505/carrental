@@ -36,6 +36,13 @@
       "when": 1797109462911,
       "tag": "0004_rls_old_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797151080880,
+      "tag": "0005_page_seo",
+      "breakpoints": true
     }
   ]
 }
