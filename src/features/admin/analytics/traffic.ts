@@ -1,5 +1,5 @@
 import "server-only";
-import { count, desc, gte, min, sql } from "drizzle-orm";
+import { and, count, desc, gte, lt, min, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { schema } from "@/db";
 import type { VisitSource } from "@/lib/visits/source";
@@ -99,19 +99,19 @@ export type TrafficReport = {
   landings: LandingRow[];
 };
 
-export async function trafficReport(db: Db, start: number): Promise<TrafficReport> {
+export async function trafficReport(db: Db, start: number, end: number): Promise<TrafficReport> {
   const { visits } = schema;
-  const since = new Date(start);
+  const inPeriod = and(gte(visits.startedAt, new Date(start)), lt(visits.startedAt, new Date(end)));
   const [bySourceLanding, byPlace, [first]] = await Promise.all([
     db
       .select({ landing: visits.landing, source: visits.source, n: count() })
       .from(visits)
-      .where(gte(visits.startedAt, since))
+      .where(inPeriod)
       .groupBy(visits.landing, visits.source),
     db
       .select({ country: visits.country, region: visits.region, city: visits.city, n: count() })
       .from(visits)
-      .where(gte(visits.startedAt, since))
+      .where(inPeriod)
       .groupBy(visits.country, visits.region, visits.city)
       .orderBy(desc(count())),
     db.select({ at: min(visits.startedAt) }).from(visits),
@@ -139,7 +139,8 @@ export async function trafficReport(db: Db, start: number): Promise<TrafficRepor
   const firstAt = first?.at ? new Date(first.at).getTime() : null;
   return {
     visits: sum(bySourceLanding),
-    countingSince: firstAt && firstAt > start ? firstAt : null,
+    // Only when counting began after the period's first day, not later that same day.
+    countingSince: firstAt && firstAt >= start + 86_400_000 ? firstAt : null,
     sources: merge(bySourceLanding.map((r) => [visitSourceLabel[r.source], r.n])),
     places: merge(byPlace.map((r) => [placeLabel(r) ?? "Không rõ", r.n])).slice(0, 10),
     landings,

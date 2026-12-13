@@ -10,16 +10,19 @@ const pageName = (p: string) => (p === "/" ? "Trang chủ" : p === "/en" ? "Tran
  * on from each source. Streams in under the live panel (see the Suspense in
  * the analytics page).
  */
-export async function TrafficSection({ start }: { start: number }) {
-  const t = await trafficReport(await getDb(), start);
+export async function TrafficSection({ start, end, label }: { start: number; end: number; label: string }) {
+  const t = await trafficReport(await getDb(), start, end);
 
   return (
     <section aria-labelledby="traffic-h" className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div>
         <h2 id="traffic-h" className="text-lg font-semibold">
           Khách vào web <span className="font-normal text-gray-500">· {t.visits.toLocaleString("vi-VN")} lượt</span>
         </h2>
-        {t.countingSince && <p className="text-sm text-gray-500">Bắt đầu đếm từ {dateOnly(new Date(t.countingSince))}, chưa đủ cả kỳ.</p>}
+        <p className="mt-1 text-sm text-gray-500">
+          {label}
+          {t.countingSince && <> · bắt đầu đếm từ {dateOnly(new Date(t.countingSince))}, chưa đủ cả kỳ</>}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
