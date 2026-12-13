@@ -53,7 +53,7 @@ export function LivePanel({ initial }: { initial: LiveSnapshot }) {
         </p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-3 lg:grid-cols-[minmax(0,180px)_repeat(3,minmax(0,1fr))]">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 lg:grid-cols-[minmax(0,180px)_repeat(3,minmax(0,1fr))]">
         <div className="flex items-end justify-between gap-4 border-b border-gray-100 pb-4 sm:col-span-3 lg:col-span-1 lg:block lg:space-y-4 lg:border-b-0 lg:pb-0">
           <div>
             <p className="text-4xl font-semibold tabular-nums tracking-tight" aria-live="polite">

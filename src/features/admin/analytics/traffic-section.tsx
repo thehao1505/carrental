@@ -22,7 +22,7 @@ export async function TrafficSection({ start }: { start: number }) {
         {t.countingSince && <p className="text-sm text-gray-500">Bắt đầu đếm từ {dateOnly(new Date(t.countingSince))}, chưa đủ cả kỳ.</p>}
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">
           <h3 className="mb-4 font-semibold">Đến từ đâu</h3>
           <BarList rows={t.sources} empty="Chưa có lượt vào nào." />
