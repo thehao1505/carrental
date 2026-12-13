@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, FileText, Inbox, SearchCheck, Users } from "lucide-react";
+import { BarChart3, FileText, Inbox, LoaderCircle, SearchCheck, Users, type LucideIcon } from "lucide-react";
 
 const items = [
   { href: "/admin/leads", label: "Đơn & yêu cầu", icon: Inbox },
@@ -27,11 +27,21 @@ export function AdminNav() {
               active ? "bg-forest-50 text-forest-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
             }`}
           >
-            <Icon className="size-4" aria-hidden="true" />
+            <NavIcon icon={Icon} />
             {label}
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+/** Swaps the link's icon for a spinner while its page is loading. */
+function NavIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+  ) : (
+    <Icon className="size-4" aria-hidden="true" />
   );
 }
