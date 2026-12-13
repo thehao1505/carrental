@@ -39,7 +39,7 @@ export function LivePanel({ initial }: { initial: LiveSnapshot }) {
   }, []);
 
   return (
-    <section aria-labelledby="live-h" className="rounded-xl bg-white p-5 ring-1 ring-black/5">
+    <section aria-labelledby="live-h" className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="live-h" className="flex items-center gap-2 font-semibold">
           <span className="relative flex size-2.5" aria-hidden="true">
@@ -53,8 +53,8 @@ export function LivePanel({ initial }: { initial: LiveSnapshot }) {
         </p>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-[minmax(0,180px)_repeat(3,minmax(0,1fr))]">
-        <div className="space-y-4">
+      <div className="grid gap-5 sm:grid-cols-3 lg:grid-cols-[minmax(0,180px)_repeat(3,minmax(0,1fr))]">
+        <div className="flex items-end justify-between gap-4 border-b border-gray-100 pb-4 sm:col-span-3 lg:col-span-1 lg:block lg:space-y-4 lg:border-b-0 lg:pb-0">
           <div>
             <p className="text-4xl font-semibold tabular-nums tracking-tight" aria-live="polite">
               {data.now}
@@ -63,7 +63,7 @@ export function LivePanel({ initial }: { initial: LiveSnapshot }) {
               người · {data.mobile} điện thoại, {data.desktop} máy tính
             </p>
           </div>
-          <div>
+          <div className="text-right lg:text-left">
             <p className="text-xs text-gray-500">Cao nhất hôm nay</p>
             <p className="font-semibold tabular-nums">
               {data.peakToday.n}
@@ -71,18 +71,24 @@ export function LivePanel({ initial }: { initial: LiveSnapshot }) {
             </p>
           </div>
         </div>
-        <div className="min-w-0">
-          <h3 className="mb-3 text-sm font-medium text-gray-700">Đang ở trang</h3>
-          <BarList rows={data.pages} empty="Chưa có ai trên web." />
-        </div>
-        <div className="min-w-0">
-          <h3 className="mb-3 text-sm font-medium text-gray-700">Đến từ</h3>
-          <BarList rows={data.sources} empty="—" />
-        </div>
-        <div className="min-w-0">
-          <h3 className="mb-3 text-sm font-medium text-gray-700">Ở đâu</h3>
-          <BarList rows={data.places} empty="—" />
-        </div>
+        {data.now === 0 ? (
+          <p className="text-sm text-gray-500 sm:col-span-3 sm:self-center sm:text-center">Chưa có ai trên web.</p>
+        ) : (
+          <>
+            <div className="min-w-0">
+              <h3 className="mb-3 text-sm font-medium text-gray-700">Đang ở trang</h3>
+              <BarList rows={data.pages} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="mb-3 text-sm font-medium text-gray-700">Đến từ</h3>
+              <BarList rows={data.sources} empty="—" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="mb-3 text-sm font-medium text-gray-700">Ở đâu</h3>
+              <BarList rows={data.places} empty="—" />
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

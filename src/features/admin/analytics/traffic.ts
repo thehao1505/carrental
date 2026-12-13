@@ -81,7 +81,7 @@ export async function liveSnapshot(db: Db): Promise<LiveSnapshot> {
     now: active.length,
     mobile: active.filter((v) => v.device === "mobile").length,
     desktop: active.filter((v) => v.device !== "mobile").length,
-    pages: countBy(active, (v) => v.path).slice(0, 6),
+    pages: countBy(active, (v) => (v.path === "/" ? "Trang chủ" : v.path === "/en" ? "Trang chủ (EN)" : v.path)).slice(0, 6),
     sources: countBy(active, (v) => visitSourceLabel[v.source]),
     places: countBy(active, (v) => placeLabel(v) ?? "Không rõ").slice(0, 6),
     peakToday: peakToday.n >= active.length ? peakToday : { n: active.length, at: now },
