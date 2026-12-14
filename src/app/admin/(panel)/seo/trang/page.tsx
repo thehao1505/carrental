@@ -57,6 +57,7 @@ export default async function PageSeoPage({ searchParams }: Props) {
         knownPaths={linkTargets.map((t) => t.href)}
         initial={initial}
         suggested={{ title: row?.suggestedTitle ?? "", description: row?.suggestedDescription ?? "" }}
+        saved={Boolean(saved)}
         action={savePageSeo}
       />
     </div>

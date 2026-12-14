@@ -19,3 +19,8 @@
 .post-editor-content img.ProseMirror-selectednode { outline: 3px solid var(--color-forest-400); }
 .post-editor-content hr { border-color: #e5e7eb; margin: 1.5rem 0; }
 .post-editor-content p.is-editor-empty:first-child::before { content: "Viết nội dung…"; color: #9ca3af; float: left; height: 0; pointer-events: none; }
+
+/* Tailwind v4 dropped the pointer cursor on buttons; bring it back in /admin. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
+button:disabled { cursor: not-allowed; }

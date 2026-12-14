@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, XCircle } from "lucide-react";
+import { useFormStatus } from "react-dom";
+import { AlertCircle, CheckCircle2, LoaderCircle, XCircle } from "lucide-react";
 import type { PageKind } from "@/db/schema";
 import { analyzeDoc, DESC_MAX_CHARS, GROUP_LABEL, TITLE_MAX_PX, estimateWidth, type CheckGroup, type SeoSibling } from "./analyze";
 import { pageDocFrom, type PageData } from "./page-audit";
@@ -23,6 +24,8 @@ type Props = {
   knownPaths: string[];
   initial: { kind: PageKind; focusKeyword: string; seoTitle: string; metaDescription: string };
   suggested: { title: string; description: string };
+  /** Just saved: confirm it next to the button. */
+  saved?: boolean;
   action: (form: FormData) => Promise<void>;
 };
 
@@ -30,9 +33,13 @@ type Props = {
  * A coded page's SEO settings with the same live checklist as the post
  * editor: the score here is the score on /admin/seo once saved.
  */
-export function PageSeoEditor({ path, data, siblings, knownPaths, initial, suggested, action }: Props) {
+export function PageSeoEditor({ path, data, siblings, knownPaths, initial, suggested, saved = false, action }: Props) {
   const [s, setS] = useState(initial);
-  const set = (patch: Partial<typeof s>) => setS((v) => ({ ...v, ...patch }));
+  const [dirty, setDirty] = useState(false);
+  const set = (patch: Partial<typeof s>) => {
+    setS((v) => ({ ...v, ...patch }));
+    setDirty(true);
+  };
   const report = data ? analyzeDoc(pageDocFrom(data, s, siblings, knownPaths)) : null;
   const title = s.seoTitle.trim() || data?.title || "";
   const description = s.metaDescription.trim() || data?.description || "";
@@ -95,12 +102,7 @@ export function PageSeoEditor({ path, data, siblings, knownPaths, initial, sugge
           )}
         </label>
 
-        <div className="flex items-center gap-3">
-          <button type="submit" className="rounded-lg bg-forest-500 px-4 py-2 text-sm font-semibold text-white">
-            Lưu
-          </button>
-          <span className="text-xs text-gray-500">Tiêu đề và mô tả mới lên trang ngay sau khi lưu.</span>
-        </div>
+        <SaveRow saved={saved && !dirty} dirty={dirty} />
       </form>
 
       <section className="space-y-4 self-start rounded-xl bg-white p-4 ring-1 ring-black/5">
@@ -142,5 +144,35 @@ function Suggestion({ text, onUse }: { text: string; onUse: () => void }) {
         Dùng gợi ý
       </button>
     </span>
+  );
+}
+
+function SaveRow({ saved, dirty }: { saved: boolean; dirty: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        type="submit"
+        disabled={pending}
+        className="inline-flex items-center gap-2 rounded-lg bg-forest-500 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-600 disabled:opacity-60"
+      >
+        {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
+        {pending ? "Đang lưu…" : "Lưu"}
+      </button>
+      <span className="text-xs" role="status">
+        {pending ? (
+          <span className="text-gray-500">Đang lưu, chờ vài giây…</span>
+        ) : saved ? (
+          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+            <CheckCircle2 className="size-4" aria-hidden="true" />
+            Đã lưu. Trang trên web đã dùng tiêu đề và mô tả mới.
+          </span>
+        ) : dirty ? (
+          <span className="font-medium text-amber-700">Có thay đổi chưa lưu.</span>
+        ) : (
+          <span className="text-gray-500">Tiêu đề và mô tả mới lên trang ngay sau khi lưu.</span>
+        )}
+      </span>
+    </div>
   );
 }
