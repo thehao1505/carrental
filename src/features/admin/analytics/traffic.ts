@@ -4,7 +4,7 @@ import type { Db } from "@/db";
 import { schema } from "@/db";
 import type { VisitSource } from "@/lib/visits/source";
 import { visitSourceLabel } from "@/features/admin/format";
-import { countBy, type Row } from "./compute";
+import { bucketKeys, bucketLabel, channels, countBy, type Bucket, type Row } from "./compute";
 
 /**
  * Visitor numbers for /admin/analytics, from the visits table that
@@ -90,8 +90,22 @@ export async function liveSnapshot(db: Db): Promise<LiveSnapshot> {
 
 export type LandingRow = { landing: string; total: number; sources: { source: VisitSource; n: number }[] };
 
+export type SeriesPoint = { short: string; full: string; value: number; /** Same column of the period before. */ prev: number | null };
+
+export type ChannelRow = { key: string; label: string; color: string; value: number; parts: Row[] };
+
 export type TrafficReport = {
   visits: number;
+  /** Visits in the period just before, of the same length; null if counting hadn't started. */
+  prevVisits: number | null;
+  mobile: number;
+  /** Pages opened per visit, on average. */
+  pagesPerVisit: number;
+  bucket: Bucket;
+  series: SeriesPoint[];
+  channels: ChannelRow[];
+  /** Visits by weekday (0 = Monday) × hour, Vietnam time. */
+  heat: number[][];
   /** When counting began, if that falls inside the period. */
   countingSince: number | null;
   sources: Row[];
@@ -99,10 +113,26 @@ export type TrafficReport = {
   landings: LandingRow[];
 };
 
-export async function trafficReport(db: Db, start: number, end: number): Promise<TrafficReport> {
+/** SQL for bucketKey() in compute.ts: the column a visit falls in. */
+function bucketSql(bucket: Bucket) {
+  const { startedAt } = schema.visits;
+  const vn = sql`(extract(epoch from ${startedAt}) + ${sql.raw(String(VN_OFFSET / 1000))})`;
+  if (bucket === "hour") return sql<number>`floor(${vn} / 3600)::int`;
+  if (bucket === "day") return sql<number>`floor(${vn} / 86400)::int`;
+  if (bucket === "week") return sql<number>`floor((${vn} + 3 * 86400) / 604800)::int`;
+  const local = sql`(${startedAt} + interval '7 hours')`;
+  return sql<number>`(extract(year from ${local}) * 12 + extract(month from ${local}) - 1)::int`;
+}
+
+export async function trafficReport(db: Db, start: number, end: number, bucket: Bucket): Promise<TrafficReport> {
   const { visits } = schema;
   const inPeriod = and(gte(visits.startedAt, new Date(start)), lt(visits.startedAt, new Date(end)));
-  const [bySourceLanding, byPlace, [first]] = await Promise.all([
+  const prevStart = start - (end - start);
+  const key = bucketSql(bucket);
+  const vnTs = sql`(${visits.startedAt} + interval '7 hours')`;
+  const dow = sql<number>`((extract(isodow from ${vnTs}) - 1))::int`;
+  const hour = sql<number>`(extract(hour from ${vnTs}))::int`;
+  const [bySourceLanding, byPlace, [first], byBucket, [prev], prevByBucket, byHour] = await Promise.all([
     db
       .select({ landing: visits.landing, source: visits.source, n: count() })
       .from(visits)
@@ -115,6 +145,26 @@ export async function trafficReport(db: Db, start: number, end: number): Promise
       .groupBy(visits.country, visits.region, visits.city)
       .orderBy(desc(count())),
     db.select({ at: min(visits.startedAt) }).from(visits),
+    db
+      .select({
+        key,
+        n: count(),
+        mobile: sql<number>`count(*) filter (where ${visits.device} = 'mobile')`.mapWith(Number),
+        pages: sql<number>`coalesce(sum(${visits.pages}), 0)`.mapWith(Number),
+      })
+      .from(visits)
+      .where(inPeriod)
+      .groupBy(key),
+    db
+      .select({ n: count() })
+      .from(visits)
+      .where(and(gte(visits.startedAt, new Date(prevStart)), lt(visits.startedAt, new Date(start)))),
+    db
+      .select({ key, n: count() })
+      .from(visits)
+      .where(and(gte(visits.startedAt, new Date(prevStart)), lt(visits.startedAt, new Date(start))))
+      .groupBy(key),
+    db.select({ dow, hour, n: count() }).from(visits).where(inPeriod).groupBy(dow, hour),
   ]);
 
   const sum = (rows: { n: number }[]) => rows.reduce((s, r) => s + r.n, 0);
@@ -137,8 +187,37 @@ export async function trafficReport(db: Db, start: number, end: number): Promise
     .map((l) => ({ ...l, sources: l.sources.sort((a, b) => b.n - a.n) }));
 
   const firstAt = first?.at ? new Date(first.at).getTime() : null;
+  const perBucket = new Map(byBucket.map((r) => [Number(r.key), r.n]));
+  const prevPerBucket = new Map(prevByBucket.map((r) => [Number(r.key), r.n]));
+  const keys = bucketKeys(start, end, bucket);
+  const prevKeys = bucketKeys(prevStart, start, bucket);
+  const prevKnown = firstAt !== null && firstAt <= prevStart;
+  const bySource = new Map<string, number>();
+  for (const r of bySourceLanding) bySource.set(r.source, (bySource.get(r.source) ?? 0) + r.n);
+  const heat = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
+  for (const r of byHour) heat[Number(r.dow)][Number(r.hour)] = r.n;
+  const total = sum(bySourceLanding);
+  const pages = byBucket.reduce((s, r) => s + r.pages, 0);
   return {
-    visits: sum(bySourceLanding),
+    visits: total,
+    prevVisits: firstAt !== null && firstAt <= prevStart ? prev.n : null,
+    mobile: byBucket.reduce((s, r) => s + r.mobile, 0),
+    pagesPerVisit: total ? pages / total : 0,
+    bucket,
+    // Column i of this period against column i of the one before (same length, same bucket).
+    series: keys.map((k, i) => ({
+      ...bucketLabel(k, bucket),
+      value: perBucket.get(k) ?? 0,
+      prev: prevKnown && i < prevKeys.length ? (prevPerBucket.get(prevKeys[i]) ?? 0) : null,
+    })),
+    channels: channels.map((c) => {
+      const parts = c.sources
+        .map((src) => ({ label: visitSourceLabel[src], value: bySource.get(src) ?? 0 }))
+        .filter((r) => r.value > 0)
+        .sort((a, b) => b.value - a.value);
+      return { key: c.key, label: c.label, color: c.color, value: parts.reduce((s, r) => s + r.value, 0), parts };
+    }),
+    heat,
     // Only when counting began after the period's first day, not later that same day.
     countingSince: firstAt && firstAt >= start + 86_400_000 ? firstAt : null,
     sources: merge(bySourceLanding.map((r) => [visitSourceLabel[r.source], r.n])),

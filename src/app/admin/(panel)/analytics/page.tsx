@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/admin/auth";
 import { LivePanel } from "@/features/admin/analytics/live-panel";
 import { TrafficSection } from "@/features/admin/analytics/traffic-section";
 import { liveSnapshot } from "@/features/admin/analytics/traffic";
-import { customBounds, periodBounds, ranges, vnIsoDay, type RangeKey } from "@/features/admin/analytics/compute";
+import { bucketFor, customBounds, periodBounds, ranges, vnIsoDay, type RangeKey } from "@/features/admin/analytics/compute";
 import { isoDay } from "@/features/admin/format";
 
 export const metadata: Metadata = { title: "Thống kê" };
@@ -26,19 +26,22 @@ export default async function AnalyticsPage({ searchParams }: Props) {
   const lastDay = custom ? vnIsoDay(custom.lastDay) : vnIsoDay(now);
   const today = vnIsoDay(now);
   const label = firstDay === lastDay ? `Ngày ${isoDay(firstDay)}` : `Từ ${isoDay(firstDay)} đến ${isoDay(lastDay)}`;
+  const bucket = range ? ranges[range].bucket : bucketFor(start, end);
+  const against =
+    range === "today" ? "so với cùng giờ hôm qua" : range ? `so với ${ranges[range].label} trước đó` : "so với kỳ trước, cùng độ dài";
   const live = await liveSnapshot(await getDb());
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-bold">Thống kê</h1>
-        <nav aria-label="Khoảng thời gian" className="grid w-full grid-cols-4 gap-1 rounded-lg bg-white p-1 ring-1 ring-black/5 sm:flex sm:w-auto">
+        <nav aria-label="Khoảng thời gian" className="grid w-full grid-cols-5 gap-1 rounded-lg bg-white p-1 ring-1 ring-black/5 sm:flex sm:w-auto">
           {(Object.keys(ranges) as RangeKey[]).map((k) => (
             <Link
               key={k}
               href={k === "30d" ? "/admin/analytics" : `/admin/analytics?range=${k}`}
               aria-current={k === range ? "page" : undefined}
-              className={`whitespace-nowrap rounded-md px-2 py-2 text-center text-sm sm:px-3 sm:py-1.5 ${k === range ? "bg-forest-500 font-medium text-white" : "text-gray-600 hover:bg-gray-50"}`}
+              className={`whitespace-nowrap rounded-md px-1 py-2 text-center text-sm sm:px-3 sm:py-1.5 ${k === range ? "bg-forest-500 font-medium text-white" : "text-gray-600 hover:bg-gray-50"}`}
             >
               {ranges[k].label}
             </Link>
@@ -79,7 +82,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
       <LivePanel initial={live} />
 
       <Suspense fallback={<p className="text-sm text-gray-500">Đang tải số khách vào web…</p>}>
-        <TrafficSection start={start} end={end} label={label} />
+        <TrafficSection start={start} end={end} label={range === "today" ? `Hôm nay, ${label.toLowerCase()}` : label} bucket={bucket} against={against} />
       </Suspense>
     </div>
   );

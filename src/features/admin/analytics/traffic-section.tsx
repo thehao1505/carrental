@@ -1,7 +1,37 @@
 import { getDb } from "@/db";
 import { dateOnly, visitSourceLabel } from "@/features/admin/format";
 import { BarList } from "./bar-list";
+import { ChannelSplit } from "./channel-split";
+import { HourHeatmap } from "./hour-heatmap";
+import { TrendChart } from "./trend-chart";
+import type { Bucket } from "./compute";
+import { StatTile } from "./stat-tile";
 import { trafficReport } from "./traffic";
+
+const chartTitle: Record<Bucket, string> = {
+  hour: "Lượt vào theo giờ",
+  day: "Lượt vào theo ngày",
+  week: "Lượt vào theo tuần",
+  month: "Lượt vào theo tháng",
+};
+const prevLabel: Record<Bucket, string> = {
+  hour: "Hôm qua",
+  day: "Kỳ trước",
+  week: "Kỳ trước",
+  month: "12 tháng trước đó",
+};
+
+/** "+12% so với …", or null when there is nothing fair to compare with. */
+function change(now: number, before: number | null, against: string) {
+  if (before === null) return null;
+  if (before === 0) return now === 0 ? { text: `Bằng ${against}`, direction: "flat" as const, good: null } : null;
+  const pct = Math.round(((now - before) / before) * 100);
+  return {
+    text: `${pct > 0 ? "+" : ""}${pct}% ${against}`,
+    direction: pct > 0 ? ("up" as const) : pct < 0 ? ("down" as const) : ("flat" as const),
+    good: pct === 0 ? null : pct > 0,
+  };
+}
 
 const pageName = (p: string) => (p === "/" ? "Trang chủ" : p === "/en" ? "Trang chủ (EN)" : p);
 
@@ -10,8 +40,18 @@ const pageName = (p: string) => (p === "/" ? "Trang chủ" : p === "/en" ? "Tran
  * on from each source. Streams in under the live panel (see the Suspense in
  * the analytics page).
  */
-export async function TrafficSection({ start, end, label }: { start: number; end: number; label: string }) {
-  const t = await trafficReport(await getDb(), start, end);
+export async function TrafficSection({ start, end, label, bucket, against }: {
+  start: number;
+  end: number;
+  label: string;
+  bucket: Bucket;
+  /** What the change is measured against: "so với hôm qua", "so với 30 ngày trước đó". */
+  against: string;
+}) {
+  const t = await trafficReport(await getDb(), start, end, bucket);
+  const vi = (n: number, digits = 0) => n.toLocaleString("vi-VN", { maximumFractionDigits: digits });
+  const days = Math.max(1, Math.ceil((end - start) / 86_400_000));
+  const hours = Math.max(1, Math.ceil((end - start) / 3_600_000));
 
   return (
     <section aria-labelledby="traffic-h" className="space-y-5">
@@ -25,10 +65,27 @@ export async function TrafficSection({ start, end, label }: { start: number; end
         </p>
       </div>
 
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Lượt vào" value={vi(t.visits)} delta={change(t.visits, t.prevVisits, against)} />
+        {bucket === "hour" ? (
+          <StatTile label="Trung bình mỗi giờ" value={vi(t.visits / hours, 1)} hint={`${hours} giờ đã qua`} />
+        ) : (
+          <StatTile label="Trung bình mỗi ngày" value={vi(t.visits / days, 1)} hint={`${days} ngày`} />
+        )}
+        <StatTile label="Xem bằng điện thoại" value={t.visits ? `${Math.round((t.mobile / t.visits) * 100)}%` : "—"} hint={`${vi(t.mobile)} lượt`} />
+        <StatTile label="Trang xem mỗi lượt" value={t.visits ? vi(t.pagesPerVisit, 1) : "—"} />
+      </div>
+
+      <div className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">
+        <h3 className="mb-3 font-semibold">{chartTitle[bucket]}</h3>
+        {t.visits === 0 ? <p className="py-6 text-center text-sm text-gray-500">Chưa có lượt vào nào.</p> : <TrendChart points={t.series} prevLabel={prevLabel[bucket]} lastOpen={Date.now() - end < 60_000} />}
+      </div>
+
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">
-          <h3 className="mb-4 font-semibold">Đến từ đâu</h3>
-          <BarList rows={t.sources} empty="Chưa có lượt vào nào." />
+          <h3 className="mb-1 font-semibold">Đến từ kênh nào</h3>
+          <p className="mb-4 text-xs text-gray-500">11 nguồn gộp thành 5 kênh; dòng xám dưới mỗi kênh là từng nguồn.</p>
+          <ChannelSplit rows={t.channels} />
         </div>
         <div className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">
           <h3 className="mb-1 font-semibold">Ở đâu</h3>
@@ -36,6 +93,14 @@ export async function TrafficSection({ start, end, label }: { start: number; end
           <BarList rows={t.places} empty="Chưa có lượt vào nào." />
         </div>
       </div>
+
+      {bucket !== "hour" && t.visits > 0 && (
+        <div className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">
+          <h3 className="mb-1 font-semibold">Khách vào lúc nào</h3>
+          <p className="mb-4 text-xs text-gray-500">Theo thứ trong tuần và giờ trong ngày, giờ Việt Nam. Ô càng đậm càng đông: nên có người trực điện thoại vào những giờ này.</p>
+          <HourHeatmap heat={t.heat} />
+        </div>
+      )}
 
       <div className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">
         <h3 className="mb-1 font-semibold">Trang khách vào đầu tiên, và họ tìm thấy từ đâu</h3>

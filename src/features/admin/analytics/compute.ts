@@ -1,6 +1,7 @@
 /** Period ranges and small counting helpers for /admin/analytics, in Vietnam time. */
 
 export const ranges = {
+  today: { label: "Hôm nay", days: 1, bucket: "hour" },
   "7d": { label: "7 ngày", days: 7, bucket: "day" },
   "30d": { label: "30 ngày", days: 30, bucket: "day" },
   "90d": { label: "90 ngày", days: 90, bucket: "week" },
@@ -66,3 +67,63 @@ export function countBy<T>(items: T[], key: (item: T) => string | null | undefin
   }
   return [...m].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
 }
+
+export type Bucket = "hour" | "day" | "week" | "month";
+
+/** Column size for a custom period, by its length. */
+export function bucketFor(start: number, end: number): Bucket {
+  const days = (end - start) / DAY;
+  return days <= 1 ? "hour" : days <= 62 ? "day" : days <= 200 ? "week" : "month";
+}
+
+/**
+ * Which column a moment falls in, as a number: the same arithmetic as the SQL
+ * in traffic.ts (Vietnam time; weeks start on Monday).
+ */
+export function bucketKey(t: number, bucket: Bucket): number {
+  const v = t + VN_OFFSET;
+  if (bucket === "hour") return Math.floor(v / 3600_000);
+  if (bucket === "day") return Math.floor(v / DAY);
+  if (bucket === "week") return Math.floor((v + 3 * DAY) / (7 * DAY));
+  const d = new Date(v);
+  return d.getUTCFullYear() * 12 + d.getUTCMonth();
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Short axis label and a full one for the tooltip. */
+export function bucketLabel(key: number, bucket: Bucket): { short: string; full: string } {
+  if (bucket === "month") {
+    const y = Math.floor(key / 12);
+    const m = (key % 12) + 1;
+    return { short: `T${m}`, full: `Tháng ${m}/${y}` };
+  }
+  if (bucket === "hour") {
+    const h = key % 24;
+    return { short: `${h}h`, full: `${pad(h)}:00–${pad(h)}:59` };
+  }
+  const day = bucket === "day" ? key * DAY : key * 7 * DAY - 3 * DAY;
+  const d = new Date(day);
+  const dm = `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}`;
+  if (bucket === "day") return { short: dm, full: `Ngày ${dm}/${d.getUTCFullYear()}` };
+  return { short: dm, full: `Tuần từ ${dm}/${d.getUTCFullYear()}` };
+}
+
+/** Every column from start to end, so empty hours and days show as zero. */
+export function bucketKeys(start: number, end: number, bucket: Bucket): number[] {
+  const first = bucketKey(start, bucket);
+  const last = bucketKey(Math.max(start, end - 1), bucket);
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+
+/**
+ * The 11 visit sources folded into 5 channels, in a fixed order so each
+ * channel keeps its colour (categorical slots 1–5, validated as a set).
+ */
+export const channels = [
+  { key: "search", label: "Tìm kiếm", color: "#257de0", sources: ["google", "coccoc", "bing"] },
+  { key: "ads", label: "Quảng cáo", color: "#f47230", sources: ["google_ads"] },
+  { key: "social", label: "Mạng xã hội", color: "#00b894", sources: ["facebook", "zalo", "tiktok", "youtube"] },
+  { key: "ai", label: "ChatGPT / AI", color: "#f2a600", sources: ["ai"] },
+  { key: "direct", label: "Gõ thẳng & web khác", color: "#ee7fac", sources: ["direct", "other"] },
+] as const;
