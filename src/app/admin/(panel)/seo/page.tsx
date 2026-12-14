@@ -15,15 +15,30 @@ export const metadata: Metadata = { title: "SEO các trang" };
 // Fetching every page of the site takes a while on a cold cache.
 export const maxDuration = 120;
 
-type Props = { searchParams: Promise<{ show?: string }> };
+type Props = { searchParams: Promise<{ lang?: string; kind?: string }> };
 
-const filters = {
+const langs = {
   all: { label: "Tất cả", match: () => true },
-  vi: { label: "Trang tiếng Việt", match: (p: AuditedPage) => p.lang === "vi" && p.kind === "page" },
-  en: { label: "Trang tiếng Anh", match: (p: AuditedPage) => p.lang === "en" },
+  vi: { label: "Tiếng Việt", match: (p: AuditedPage) => p.lang === "vi" },
+  en: { label: "Tiếng Anh", match: (p: AuditedPage) => p.lang === "en" },
+} as const;
+type LangKey = keyof typeof langs;
+
+const kinds = {
+  all: { label: "Tất cả", match: () => true },
+  service: { label: "Dịch vụ", match: (p: AuditedPage) => p.pageKind === "service" },
+  utility: { label: "Chức năng", match: (p: AuditedPage) => p.pageKind === "utility" },
+  legal: { label: "Chính sách", match: (p: AuditedPage) => p.pageKind === "legal" },
   news: { label: "Bài viết", match: (p: AuditedPage) => p.kind === "news" },
 } as const;
-type FilterKey = keyof typeof filters;
+type KindKey = keyof typeof kinds;
+
+const seoHref = (lang: LangKey, kind: KindKey) => {
+  const q = new URLSearchParams();
+  if (lang !== "all") q.set("lang", lang);
+  if (kind !== "all") q.set("kind", kind);
+  return q.size ? `/admin/seo?${q}` : "/admin/seo";
+};
 
 const tone = (n: number) => (n >= 80 ? "bg-emerald-50 text-emerald-800" : n >= 50 ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-800");
 const icon = {
@@ -39,7 +54,8 @@ const cost = (c: Check) => c.weight * (c.status === "bad" ? 1 : c.status === "wa
 export default async function SeoPage({ searchParams }: Props) {
   await requireUser();
   const sp = await searchParams;
-  const show: FilterKey = sp.show && sp.show in filters ? (sp.show as FilterKey) : "all";
+  const lang: LangKey = sp.lang && sp.lang in langs ? (sp.lang as LangKey) : "all";
+  const kind: KindKey = sp.kind && sp.kind in kinds ? (sp.kind as KindKey) : "all";
   const db = await getDb();
   const [audit, posts, linkTargets, pageRows] = await Promise.all([
     getSiteCrawl(),
@@ -56,7 +72,7 @@ export default async function SeoPage({ searchParams }: Props) {
     linkTargets.map((t) => t.href),
     pageRows,
   );
-  const pages = all.filter(filters[show].match).sort((a, b) => a.score - b.score || a.path.localeCompare(b.path));
+  const pages = all.filter((p) => langs[lang].match(p) && kinds[kind].match(p)).sort((a, b) => a.score - b.score || a.path.localeCompare(b.path));
   const avg = pages.length ? Math.round(pages.reduce((s, p) => s + p.score, 0) / pages.length) : null;
 
   // The same problem on many pages usually has one cause (a shared template).
@@ -91,18 +107,28 @@ export default async function SeoPage({ searchParams }: Props) {
 
       {audit.error && <p className="rounded-xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-200">Không chấm được: {audit.error}</p>}
 
-      <nav aria-label="Lọc trang" className="flex flex-wrap gap-1 rounded-lg bg-white p-1 ring-1 ring-black/5 sm:w-fit">
-        {(Object.keys(filters) as FilterKey[]).map((k) => (
-          <Link
-            key={k}
-            href={k === "all" ? "/admin/seo" : `/admin/seo?show=${k}`}
-            aria-current={k === show ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm ${k === show ? "bg-forest-500 font-medium text-white" : "text-gray-600 hover:bg-gray-50"}`}
-          >
-            {filters[k].label} <span className="tabular-nums opacity-70">{all.filter(filters[k].match).length}</span>
-          </Link>
-        ))}
-      </nav>
+      <div className="space-y-2">
+        <FilterRow
+          label="Loại trang"
+          items={(Object.keys(kinds) as KindKey[]).map((k) => ({
+            key: k,
+            label: kinds[k].label,
+            href: seoHref(lang, k),
+            count: all.filter((p) => langs[lang].match(p) && kinds[k].match(p)).length,
+          }))}
+          current={kind}
+        />
+        <FilterRow
+          label="Ngôn ngữ"
+          items={(Object.keys(langs) as LangKey[]).map((k) => ({
+            key: k,
+            label: langs[k].label,
+            href: seoHref(k, kind),
+            count: all.filter((p) => langs[k].match(p) && kinds[kind].match(p)).length,
+          }))}
+          current={lang}
+        />
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Điểm trung bình" value={avg === null ? "—" : `${avg}/100`} />
@@ -199,6 +225,26 @@ export default async function SeoPage({ searchParams }: Props) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+function FilterRow({ label, items, current }: { label: string; items: { key: string; label: string; href: string; count: number }[]; current: string }) {
+  return (
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+      <span className="w-20 shrink-0 text-xs font-medium text-gray-500">{label}</span>
+      <nav aria-label={label} className="flex flex-wrap gap-1 rounded-lg bg-white p-1 ring-1 ring-black/5 sm:w-fit">
+        {items.map((i) => (
+          <Link
+            key={i.key}
+            href={i.href}
+            aria-current={i.key === current ? "page" : undefined}
+            className={`rounded-md px-3 py-1.5 text-sm ${i.key === current ? "bg-forest-500 font-medium text-white" : "text-gray-600 hover:bg-gray-50"}`}
+          >
+            {i.label} <span className="tabular-nums opacity-70">{i.count}</span>
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }
