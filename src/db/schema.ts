@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -150,7 +151,15 @@ export const posts = pgTable(
   "posts",
   {
     id: serial("id").primaryKey(),
-    slug: text("slug").notNull().unique(),
+    /** "vi" for an original post, "en" for its English translation. */
+    locale: text("locale").$type<"vi" | "en">().notNull().default("vi"),
+    /**
+     * For a translation: the Vietnamese post it translates. Each post has at
+     * most one translation per locale; deleting the original deletes them.
+     */
+    translationOf: integer("translation_of").references((): AnyPgColumn => posts.id, { onDelete: "cascade" }),
+    /** Unique within a locale: /tin-tuc/<slug> and /en/news/<slug> are separate URL spaces. */
+    slug: text("slug").notNull(),
     title: text("title").notNull(),
     excerpt: text("excerpt").notNull().default(""),
     coverUrl: text("cover_url"),
@@ -171,21 +180,31 @@ export const posts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("posts_published_idx").on(t.status, t.publishedAt)],
+  (t) => [
+    index("posts_published_idx").on(t.status, t.publishedAt),
+    uniqueIndex("posts_locale_slug_unique").on(t.locale, t.slug),
+    uniqueIndex("posts_translation_unique").on(t.translationOf, t.locale),
+  ],
 ).enableRLS();
 
 /**
  * Old slugs of published posts. When a slug changes, the old URL 308s to the
  * new one (src/proxy.ts) so links and rankings carry over.
  */
-export const postRedirects = pgTable("post_redirects", {
-  id: serial("id").primaryKey(),
-  fromSlug: text("from_slug").notNull().unique(),
-  postId: integer("post_id")
-    .notNull()
-    .references(() => posts.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}).enableRLS();
+export const postRedirects = pgTable(
+  "post_redirects",
+  {
+    id: serial("id").primaryKey(),
+    /** The locale of the old URL: /tin-tuc/<from_slug> or /en/news/<from_slug>. */
+    locale: text("locale").$type<"vi" | "en">().notNull().default("vi"),
+    fromSlug: text("from_slug").notNull(),
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("post_redirects_locale_slug_unique").on(t.locale, t.fromSlug)],
+).enableRLS();
 
 /**
  * One row per visit to the public site (a browser tab, until it goes quiet for

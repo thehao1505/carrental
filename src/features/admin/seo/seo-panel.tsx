@@ -11,7 +11,7 @@ import {
   effectiveTitle,
   GROUP_LABEL,
   TITLE_MAX_PX,
-  TITLE_SUFFIX,
+  TITLE_SUFFIXES,
   type Check,
   type CheckFix,
   type CheckGroup,
@@ -135,7 +135,7 @@ export function SeoPanel(props: Props) {
           name="seoTitle"
           value={props.seoTitle}
           onChange={(e) => props.onChange({ seoTitle: e.target.value })}
-          placeholder={`${props.title || "Tiêu đề bài"}${TITLE_SUFFIX}`}
+          placeholder={`${props.title || "Tiêu đề bài"}${TITLE_SUFFIXES[props.locale ?? "vi"]}`}
           maxLength={120}
           className={field}
         />
@@ -197,9 +197,9 @@ export function SeoPanel(props: Props) {
                 <Image src="/favicon.ico" alt="" width={16} height={16} className="size-4" unoptimized />
               </span>
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-xs text-gray-900">DVDL Đại Dương Ban Mê</span>
+                <span className="block truncate text-xs text-gray-900">{props.locale === "en" ? "DVDL Dai Duong Ban Me" : "DVDL Đại Dương Ban Mê"}</span>
                 <span className="block truncate text-[11px] text-gray-600">
-                  https://www.{host} › tin-tuc › {props.slug || "duong-dan"}
+                  https://www.{host} › {props.locale === "en" ? "en › news" : "tin-tuc"} › {props.slug || "duong-dan"}
                 </span>
               </span>
             </div>

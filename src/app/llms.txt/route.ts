@@ -1,6 +1,6 @@
 import { getPublishedPosts } from "@/lib/posts/queries";
 import { getCarRentalData } from "@/lib/data";
-import { carRentalUrl, siteUrl, url } from "@/lib/i18n/routes";
+import { carRentalUrl, postUrl, siteUrl, url } from "@/lib/i18n/routes";
 import { tourFrom } from "@/app/[locale]/dak-lak-tours/tour-prices";
 
 const LOCALE = "vi" as const;
@@ -10,7 +10,7 @@ export const revalidate = 3600;
 export async function GET() {
   let posts: { slug: string; title: string }[] = [];
   try {
-    posts = (await getPublishedPosts(0, 1000)).filter((p) => !p.noindex);
+    posts = (await getPublishedPosts(LOCALE, 0, 1000)).filter((p) => !p.noindex);
   } catch {
     // fallback to empty if the database is unavailable
   }
@@ -50,7 +50,7 @@ export async function GET() {
     ``,
     `## Tin tức & Hướng dẫn`,
     ``,
-    ...posts.map((p) => `- [${p.title}](${url("news", LOCALE)}/${p.slug})`),
+    ...posts.map((p) => `- [${p.title}](${postUrl(LOCALE, p.slug)})`),
   ];
 
   return new Response(lines.join("\n"), {

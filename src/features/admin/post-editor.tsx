@@ -27,6 +27,7 @@ import { SeoPanel } from "./seo/seo-panel";
 import type { SeoSibling, SiblingPost } from "./seo/analyze";
 import { LinkDialog, type LinkTarget } from "./link-dialog";
 import { uploadImage } from "./upload-image";
+import { postPath } from "@/lib/i18n/routes";
 
 const field = "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-forest-500 focus:outline-none";
 
@@ -40,8 +41,10 @@ function toLocalInput(d: Date | null): string {
 type Props = {
   post?: Pick<
     Post,
-    "id" | "title" | "slug" | "excerpt" | "coverUrl" | "coverAlt" | "body" | "status" | "publishedAt" | "seoTitle" | "metaDescription" | "focusKeyword" | "noindex"
+    "id" | "locale" | "title" | "slug" | "excerpt" | "coverUrl" | "coverAlt" | "body" | "status" | "publishedAt" | "seoTitle" | "metaDescription" | "focusKeyword" | "noindex"
   >;
+  /** A new English translation of this Vietnamese post: its cover is offered as the starting point. */
+  translationOf?: Pick<Post, "id" | "coverUrl">;
   /** Pages on this site offered in the link dialog. */
   linkTargets: LinkTarget[];
   /** Other posts, for the duplicate keyword / title / description checks. */
@@ -50,13 +53,15 @@ type Props = {
   otherPages: SeoSibling[];
 };
 
-export function PostEditor({ post, linkTargets, siblings, otherPages }: Props) {
+export function PostEditor({ post, translationOf, linkTargets, siblings, otherPages }: Props) {
   const [state, action, pending] = useActionState<PostState, FormData>(savePost, {});
+  const locale = post?.locale ?? (translationOf ? "en" : "vi");
+  const en = locale === "en";
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(post));
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
-  const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? "");
+  const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? translationOf?.coverUrl ?? "");
   const [coverAlt, setCoverAlt] = useState(post?.coverAlt ?? "");
   const [coverSize, setCoverSize] = useState<{ url: string; width: number } | null>(null);
   const [seo, setSeo] = useState({
@@ -86,7 +91,7 @@ export function PostEditor({ post, linkTargets, siblings, otherPages }: Props) {
       ImageExtension,
     ],
     content: (post?.body ?? { type: "doc", content: [{ type: "paragraph" }] }) as JSONContent,
-    editorProps: { attributes: { class: "post-editor-content", "aria-label": "Nội dung bài viết" } },
+    editorProps: { attributes: { class: "post-editor-content", "aria-label": "Nội dung bài viết", lang: locale } },
     onUpdate: ({ editor: e }) => {
       setDirty(true);
       // The SEO checks read the body; a short pause keeps typing smooth.
@@ -130,6 +135,7 @@ export function PostEditor({ post, linkTargets, siblings, otherPages }: Props) {
       className="grid gap-5 lg:grid-cols-[1fr_300px]"
     >
       {post && <input type="hidden" name="id" value={post.id} />}
+      {!post && translationOf && <input type="hidden" name="translationOf" value={translationOf.id} />}
       <input type="hidden" name="body" ref={bodyRef} />
       <input type="hidden" name="coverUrl" value={coverUrl} />
 
@@ -141,7 +147,8 @@ export function PostEditor({ post, linkTargets, siblings, otherPages }: Props) {
             setTitle(e.target.value);
             if (!slugTouched) setSlug(slugify(e.target.value));
           }}
-          placeholder="Tiêu đề bài viết"
+          placeholder={en ? "Tiêu đề bài viết (tiếng Anh)" : "Tiêu đề bài viết"}
+          lang={locale}
           required
           className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-xl font-bold focus:border-forest-500 focus:outline-none"
         />
@@ -189,13 +196,14 @@ export function PostEditor({ post, linkTargets, siblings, otherPages }: Props) {
           {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
           {state.savedAt && !dirty && <p className="text-sm text-forest-600">Đã lưu.</p>}
           {post && post.status === "published" && (
-            <a href={`/tin-tuc/${post.slug}`} target="_blank" rel="noopener noreferrer" className="block text-sm text-forest-600 hover:underline">
+            <a href={postPath(locale, post.slug)} target="_blank" rel="noopener noreferrer" className="block text-sm text-forest-600 hover:underline">
               Xem trên web →
             </a>
           )}
         </section>
 
         <SeoPanel
+          locale={locale}
           title={title}
           slug={slug}
           excerpt={excerpt}
@@ -225,7 +233,7 @@ export function PostEditor({ post, linkTargets, siblings, otherPages }: Props) {
           <label className="block text-sm">
             <span className="text-gray-600">Đường dẫn</span>
             <div className="mt-1 flex items-center rounded-lg border border-gray-300 text-sm">
-              <span className="pl-3 text-gray-400">/tin-tuc/</span>
+              <span className="pl-3 text-gray-400">{postPath(locale, "")}</span>
               <input
                 name="slug"
                 value={slug}

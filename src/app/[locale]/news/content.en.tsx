@@ -1,9 +1,6 @@
-// Content and metadata for the en news listing, lifted verbatim from the
-// old src/app/en/news/page.tsx route.
-//
-// Article bodies come from /admin and exist only in Vietnamese, so `news` sits
-// in `hreflangExcluded` and these two files are not translations of each other.
-// See F4-F6 in output/I18N-TODO.md.
+// Content and metadata for the en news listing: the English translations of
+// the posts, linking to /en/news/<slug>. A post with no published translation
+// is not listed here.
 
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -16,6 +13,7 @@ import {
   getDictionary,
   intlLocale,
   ogLocale,
+  postPath,
   routePaths,
   siteUrl,
 } from "@/lib/i18n";
@@ -38,15 +36,12 @@ export async function buildMetadata({
   const { page } = await searchParams;
   const currentPage = Math.max(1, parseInt(page || "1", 10) || 1);
 
-  // alternates() deliberately returns no hreflang for `news` — this page shares
-  // the Vietnamese article list rather than translating it. See
-  // `hreflangExcluded` in src/lib/i18n/routes.ts.
   const base = alternates("news", LOCALE);
 
   return {
     title: "News & Travel Guides",
     description:
-      "Travel guides for Buon Ma Thuot and Dak Lak, car rental tips and tour know-how from DVDL Dai Duong Ban Me. Articles are published in Vietnamese.",
+      "Travel guides for Buon Ma Thuot and Dak Lak, car rental tips and tour know-how from DVDL Dai Duong Ban Me.",
     keywords: [
       "Dak Lak travel news",
       "Buon Ma Thuot travel guide",
@@ -59,7 +54,7 @@ export async function buildMetadata({
     openGraph: {
       title: "News & Travel Guides | DVDL Dai Duong Ban Me",
       description:
-        "Travel guides for Buon Ma Thuot and Dak Lak, car rental tips and tour know-how. Articles are published in Vietnamese.",
+        "Travel guides for Buon Ma Thuot and Dak Lak, car rental tips and tour know-how.",
       url: canonicalForPage(currentPage),
       locale: ogLocale[LOCALE],
       type: "website",
@@ -92,15 +87,13 @@ export default async function Content({
   const start = (currentPage - 1) * POSTS_PER_PAGE;
 
   const [posts, totalCount] = await Promise.all([
-    getPublishedPosts(start, POSTS_PER_PAGE),
-    countPublishedPosts(),
+    getPublishedPosts(LOCALE, start, POSTS_PER_PAGE),
+    countPublishedPosts(LOCALE),
   ]);
 
   const totalPages = Math.ceil(totalCount / POSTS_PER_PAGE);
 
-  // Only a breadcrumb here. The Blog and ItemList entities are declared once, on
-  // the Vietnamese /tin-tuc, and re-declaring them under the same @id from a
-  // second URL would put two conflicting definitions of one entity in the graph.
+  // Only a breadcrumb here; the Blog and ItemList entities live on /tin-tuc.
   const breadcrumbSchema = generateBreadcrumb([
     { name: "Home", url: `${siteUrl}/en` },
     { name: "News", url: `${siteUrl}${BASE_PATH}` },
@@ -136,20 +129,15 @@ export default async function Content({
       </section>
 
       <section className="max-w-5xl mx-auto px-6 py-12">
-        {/* Say plainly what the reader is about to get, rather than letting them
-            click through to an unexpected language. */}
-        <div className="bg-lemon-50 border border-lemon-300 rounded-xl px-5 py-4 mb-10 text-sm text-gray-700">
-          These articles are written in Vietnamese. For anything you need in
-          English, call us on{" "}
-          <a
-            href="tel:0941437070"
-            className="text-forest-600 font-semibold hover:underline"
-          >
-            0941 437 070
-          </a>{" "}
-          — we are happy to help.
-        </div>
-
+        {posts.length === 0 && (
+          <p className="rounded-xl bg-lemon-50 border border-lemon-300 px-5 py-4 text-sm text-gray-700">
+            English articles are on their way. In the meantime, call us on{" "}
+            <a href="tel:0941437070" className="text-forest-600 font-semibold hover:underline">
+              0941 437 070
+            </a>{" "}
+            for anything you need to know.
+          </p>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {posts.map((post) => {
             const imageUrl = post.coverUrl;
@@ -157,9 +145,7 @@ export default async function Content({
             return (
               <Link
                 key={post.id}
-                // The articles themselves only exist in Vietnamese.
-                href={`${routePaths.news.vi}/${post.slug}`}
-                hrefLang="vi"
+                href={postPath(LOCALE, post.slug)}
                 className="border rounded-xl shadow-sm overflow-hidden bg-white hover:shadow-md motion-safe:hover:scale-105 transition-all duration-300"
               >
                 {imageUrl ? (
@@ -184,15 +170,13 @@ export default async function Content({
                         )
                       : ""}
                   </span>
-                  {/* lang="vi" so screen readers and search engines know this
-                      run of text is Vietnamese inside an English page. */}
-                  <h2 className="text-lg font-semibold text-forest-600" lang="vi">
+                  <h2 className="text-lg font-semibold text-forest-600">
                     {post.title?.length > 60
                       ? post.title.slice(0, 50) + "..."
                       : post.title}
                   </h2>
                   {post.excerpt && (
-                    <p className="text-sm text-gray-600" lang="vi">
+                    <p className="text-sm text-gray-600">
                       {post.excerpt.length > 140
                         ? post.excerpt.slice(0, 137) + "..."
                         : post.excerpt}

@@ -1,13 +1,14 @@
 import "server-only";
 import { isIP } from "node:net";
-import { and, desc, eq, ilike, ne, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, ne, notInArray, or, type SQL } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import type { Post, PostBody } from "@/db/schema";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, fileStem, saveImage } from "@/lib/admin/storage";
-import { siteUrl } from "@/lib/i18n/routes";
+import { postUrl, routePaths, siteUrl } from "@/lib/i18n/routes";
+import type { Locale } from "@/lib/i18n/config";
 import { POSTS_TAG } from "@/lib/posts/queries";
 import { clearSlugCache } from "@/lib/posts/slugs";
 import { pingIndexNow, recordSlugChange } from "@/lib/posts/publish";
@@ -16,15 +17,23 @@ import { docImages, docToMarkdown, markdownToDoc } from "@/lib/posts/markdown";
 import { slugify } from "@/features/admin/slugify";
 
 /**
- * MCP tools for the news section (/tin-tuc), so an AI assistant (Claude,
- * ChatGPT, …) can list, read, write and publish posts. The same rules as the
- * /admin editor apply; see src/app/admin/(panel)/posts/actions.ts.
+ * MCP tools for the news section (/tin-tuc, and its English translations on
+ * /en/news), so an AI assistant (Claude, ChatGPT, …) can list, read, write,
+ * translate and publish posts. The same rules as the /admin editor apply; see
+ * src/app/admin/(panel)/posts/actions.ts.
  *
  * Bodies travel as Markdown and are stored as the editor's Tiptap JSON, so a
  * post written here opens and edits normally in /admin. Images from other
  * sites are copied to our own storage first: next/image only serves the hosts
  * listed in next.config.ts.
  */
+
+/** "/thue-xe → /en/car-rental, …", for the translation rules. */
+const ENGLISH_PATHS = Object.values(routePaths)
+  .filter((p) => p.vi !== "/" && p.en)
+  .map((p) => `${p.vi} → ${p.en}`)
+  .concat(["/ → /en", "/thue-xe/thue-xe-7-cho → /en/car-rental/car-rental-7-seat (same pattern for 4, 16, 29, 45 seats and limousine)"])
+  .join(", ");
 
 const INSTRUCTIONS = `This server manages the news/blog posts of DVDL Đại Dương Ban Mê (dvdldaiduong.com), a chauffeured car and tour company in Buôn Ma Thuột, Đắk Lắk, Vietnam.
 
@@ -41,7 +50,16 @@ SEO (every save returns an "seo" report with a 0–100 score and the checks that
 - Link to at least two pages of the site (service pages, /bang-gia, /dat-xe, other posts) and one reputable outside source.
 - After saving, read the seo report and fix what you can with update_post before handing over. Don't change the slug of a published post unless asked.
 
-Publishing: create posts as drafts unless the user clearly asks to publish. After saving, give the user the admin link so they can review it.`;
+Publishing: create posts as drafts unless the user clearly asks to publish. After saving, give the user the admin link so they can review it.
+
+English translations (/en/news/<slug>):
+- Every Vietnamese post can have one English version, saved with save_translation (post_id = the Vietnamese post). list_posts with untranslated: true finds posts that still need one.
+- Write natural English for foreign travellers, not a word-for-word rendering. Keep every fact, heading structure, image and link of the original; don't add claims it doesn't make.
+- Place names: Vietnamese without accents, as foreigners search them (Buon Ma Thuot, Dak Lak, Lak Lake, Buon Don, Dray Nur). After the 2025 province merger, give the new province with the old one in brackets, e.g. "Gia Nghia (Lam Dong, formerly Dak Nong)". Keep dish names in Vietnamese with a short explanation.
+- Point internal links at the English pages: ${ENGLISH_PATHS}. Links to another article go to its English version if it has one (see list_posts), otherwise to the Vietnamese article.
+- Translate image alt text and the cover alt; reuse the original's image URLs.
+- Choose an English focus_keyword (what a foreign traveller would type, e.g. "Buon Ma Thuot airport transfer"), an English slug from it, seo_title ≤ 60 characters and meta_description 120–160 characters. The seo report works the same way as for Vietnamese posts.
+- Save translations as drafts unless the user asks to publish.`;
 
 const MAX_MARKDOWN = 200_000;
 
@@ -52,6 +70,7 @@ function revalidatePublic() {
   clearSlugCache();
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
+  revalidatePath("/en/llms.txt");
   revalidatePath("/llms-full.txt");
 }
 
@@ -139,6 +158,7 @@ async function resolveCover(cover: string | null | undefined, hint: string): Pro
 /** The /admin editor's SEO checklist, run on the saved post. */
 function seoReport(p: Post) {
   const r = analyzeSeo({
+    locale: p.locale,
     title: p.title,
     seoTitle: p.seoTitle,
     slug: p.slug,
@@ -157,10 +177,10 @@ function seoReport(p: Post) {
   };
 }
 
-function links(post: Pick<Post, "id" | "slug" | "status">) {
+function links(post: Pick<Post, "id" | "slug" | "status" | "locale">) {
   return {
     admin_url: `${siteUrl}/admin/posts/${post.id}`,
-    public_url: `${siteUrl}/tin-tuc/${post.slug}`,
+    public_url: postUrl(post.locale, post.slug),
     ...(post.status !== "published" ? { note: "Draft: the public URL works only after publishing." } : {}),
   };
 }
@@ -168,6 +188,8 @@ function links(post: Pick<Post, "id" | "slug" | "status">) {
 function summary(p: Post) {
   return {
     id: p.id,
+    locale: p.locale,
+    ...(p.translationOf ? { translation_of: p.translationOf } : {}),
     title: p.title,
     slug: p.slug,
     status: p.status,
@@ -187,23 +209,34 @@ function summary(p: Post) {
 const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] });
 const fail = (message: string) => ({ content: [{ type: "text" as const, text: message }], isError: true });
 
-async function slugTaken(slug: string, exceptId?: number): Promise<boolean> {
+async function slugTaken(slug: string, locale: Locale, exceptId?: number): Promise<boolean> {
   const db = await getDb();
   const { posts } = schema;
   const [row] = await db
     .select({ id: posts.id })
     .from(posts)
-    .where(exceptId ? and(eq(posts.slug, slug), ne(posts.id, exceptId)) : eq(posts.slug, slug))
+    .where(and(eq(posts.locale, locale), eq(posts.slug, slug), exceptId ? ne(posts.id, exceptId) : undefined))
     .limit(1);
   return Boolean(row);
 }
 
-async function findPost(id?: number, slug?: string): Promise<Post | null> {
+async function findPost(id?: number, slug?: string, locale: Locale = "vi"): Promise<Post | null> {
   const db = await getDb();
   const { posts } = schema;
-  const where = id ? eq(posts.id, id) : slug ? eq(posts.slug, slug) : null;
+  const where = id ? eq(posts.id, id) : slug ? and(eq(posts.locale, locale), eq(posts.slug, slug)) : null;
   if (!where) return null;
   const [row] = await db.select().from(posts).where(where).limit(1);
+  return row ?? null;
+}
+
+async function findTranslation(originalId: number, locale: Locale): Promise<Post | null> {
+  const db = await getDb();
+  const { posts } = schema;
+  const [row] = await db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.translationOf, originalId), eq(posts.locale, locale)))
+    .limit(1);
   return row ?? null;
 }
 
@@ -217,7 +250,7 @@ const postFields = {
     .nullable()
     .optional()
     .describe("Cover image URL (https). Images from other sites are downloaded and stored on our own storage. null removes the cover."),
-  cover_alt: z.string().max(200).optional().describe("Vietnamese alt text for the cover image."),
+  cover_alt: z.string().max(200).optional().describe("Alt text for the cover image, in the post's language."),
   status: z.enum(["draft", "published"]).optional().describe('"draft" (hidden) or "published" (live). Publish only when the user asks.'),
   published_at: z
     .string()
@@ -229,33 +262,163 @@ const postFields = {
   noindex: z.boolean().optional().describe("true keeps the post out of Google and the sitemap (it stays reachable by link)."),
 };
 
+type PostFieldsInput = {
+  title?: string;
+  markdown?: string;
+  excerpt?: string;
+  slug?: string;
+  cover_image_url?: string | null;
+  cover_alt?: string;
+  status?: "draft" | "published";
+  published_at?: string;
+  seo_title?: string;
+  meta_description?: string;
+  focus_keyword?: string;
+  noindex?: boolean;
+};
+
+/** Inserts a post (an original, or a translation of `translationOf`). */
+async function insertPost(locale: Locale, translationOf: number | null, input: PostFieldsInput & { title: string; markdown: string }, fallbackCover: string | null = null) {
+  const title = input.title.trim();
+  const slug = slugify(input.slug || title);
+  if (!slug) return fail("Could not build a slug from the title; pass one explicitly.");
+  if (await slugTaken(slug, locale)) return fail(`Slug "${slug}" is already used by another ${locale === "en" ? "English" : "Vietnamese"} post. Pick a different slug.`);
+
+  let publishedAt: Date | null = null;
+  if (input.published_at) {
+    publishedAt = parseDate(input.published_at);
+    if (!publishedAt) return fail(`Invalid published_at: ${input.published_at}`);
+  }
+  const status = input.status ?? "draft";
+  if (status === "published" && !publishedAt) publishedAt = new Date();
+
+  try {
+    const body = markdownToDoc(input.markdown);
+    if (!body.content?.length) return fail("The Markdown body is empty.");
+    await rehostBodyImages(body, slug);
+    const cover = await resolveCover(input.cover_image_url, `${slug}-cover`);
+    const coverUrl = cover === undefined ? fallbackCover : cover;
+
+    const db = await getDb();
+    const [post] = await db
+      .insert(schema.posts)
+      .values({
+        locale,
+        translationOf,
+        title,
+        slug,
+        excerpt: (input.excerpt ?? "").trim(),
+        coverUrl,
+        coverAlt: (input.cover_alt ?? "").trim(),
+        body,
+        status,
+        publishedAt,
+        seoTitle: (input.seo_title ?? "").trim(),
+        metaDescription: (input.meta_description ?? "").trim(),
+        focusKeyword: (input.focus_keyword ?? "").trim(),
+        noindex: input.noindex ?? false,
+      })
+      .returning();
+    await recordSlugChange(post.id, locale, null, slug);
+    revalidatePublic();
+    if (translationOf) revalidatePath(`/admin/posts/${translationOf}`);
+    if (post.status === "published" && !post.noindex) pingIndexNow(post.locale, post.slug);
+    return ok({ ...summary(post), seo: seoReport(post) });
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** Changes the fields given and leaves the rest. */
+async function updateExisting(post: Post, input: PostFieldsInput) {
+  const title = input.title?.trim() ?? post.title;
+  const slug = input.slug !== undefined ? slugify(input.slug || title) : post.slug;
+  if (!slug) return fail("Invalid slug.");
+  if (slug !== post.slug && (await slugTaken(slug, post.locale, post.id))) return fail(`Slug "${slug}" is already used by another post.`);
+
+  const status = input.status ?? post.status;
+  let publishedAt = post.publishedAt;
+  if (input.published_at !== undefined) {
+    publishedAt = parseDate(input.published_at);
+    if (!publishedAt) return fail(`Invalid published_at: ${input.published_at}`);
+  }
+  if (status === "published" && !publishedAt) publishedAt = new Date();
+
+  try {
+    let body = post.body;
+    if (input.markdown !== undefined) {
+      body = markdownToDoc(input.markdown);
+      if (!body.content?.length) return fail("The Markdown body is empty.");
+      await rehostBodyImages(body, slug);
+    }
+    const coverUrl = await resolveCover(input.cover_image_url, `${slug}-cover`);
+
+    const db = await getDb();
+    const [updated] = await db
+      .update(schema.posts)
+      .set({
+        title,
+        slug,
+        body,
+        status,
+        publishedAt,
+        ...(input.excerpt !== undefined ? { excerpt: input.excerpt.trim() } : {}),
+        ...(coverUrl !== undefined ? { coverUrl } : {}),
+        ...(input.cover_alt !== undefined ? { coverAlt: input.cover_alt.trim() } : {}),
+        ...(input.seo_title !== undefined ? { seoTitle: input.seo_title.trim() } : {}),
+        ...(input.meta_description !== undefined ? { metaDescription: input.meta_description.trim() } : {}),
+        ...(input.focus_keyword !== undefined ? { focusKeyword: input.focus_keyword.trim() } : {}),
+        ...(input.noindex !== undefined ? { noindex: input.noindex } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.posts.id, post.id))
+      .returning();
+    // A renamed published post keeps its old URL as a redirect, like in /admin.
+    await recordSlugChange(post.id, post.locale, { slug: post.slug, status: post.status }, slug);
+    revalidatePublic();
+    revalidatePath(`/admin/posts/${post.id}`);
+    if (updated.status === "published" && !updated.noindex) pingIndexNow(updated.locale, updated.slug);
+    return ok({ ...summary(updated), seo: seoReport(updated) });
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+}
+
 // ---------------------------------------------------------------- server
 
 export function createPostsServer(): McpServer {
-  const server = new McpServer({ name: "dvdldaiduong-posts", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "dvdldaiduong-posts", version: "1.1.0" }, { instructions: INSTRUCTIONS });
 
   server.registerTool(
     "list_posts",
     {
       title: "List posts",
-      description: "List news posts, newest first. Filter by status or search titles/slugs.",
+      description:
+        "List news posts, newest first. Filter by language, status or search titles/slugs. Vietnamese posts include their English version (english), or null when they have none.",
       inputSchema: {
+        locale: z.enum(["vi", "en", "all"]).optional().describe('"vi" (originals, default), "en" (translations) or "all".'),
         status: z.enum(["draft", "published", "all"]).optional().describe('Default "all".'),
+        untranslated: z.boolean().optional().describe("true: only Vietnamese posts with no English version yet."),
         query: z.string().optional().describe("Text to look for in the title or slug."),
         limit: z.number().int().min(1).max(100).optional().describe("Default 20."),
         offset: z.number().int().min(0).optional(),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ status = "all", query, limit = 20, offset = 0 }) => {
+    async ({ locale = "vi", status = "all", untranslated = false, query, limit = 20, offset = 0 }) => {
       const db = await getDb();
       const { posts } = schema;
       const filters: SQL[] = [];
+      if (untranslated) filters.push(eq(posts.locale, "vi"));
+      else if (locale !== "all") filters.push(eq(posts.locale, locale));
       if (status !== "all") filters.push(eq(posts.status, status));
       if (query?.trim()) {
         const q = `%${query.trim()}%`;
         filters.push(or(ilike(posts.title, q), ilike(posts.slug, q))!);
       }
+      const translations = await db.select().from(posts).where(eq(posts.locale, "en"));
+      const english = new Map(translations.map((t) => [t.translationOf, t]));
+      if (untranslated && english.size) filters.push(notInArray(posts.id, [...english.keys()].filter((id): id is number => id !== null)));
       const rows = await db
         .select()
         .from(posts)
@@ -263,7 +426,13 @@ export function createPostsServer(): McpServer {
         .orderBy(desc(posts.updatedAt))
         .limit(limit)
         .offset(offset);
-      return ok(rows.map(summary));
+      return ok(
+        rows.map((p) => {
+          if (p.locale !== "vi") return summary(p);
+          const en = english.get(p.id);
+          return { ...summary(p), english: en ? { id: en.id, slug: en.slug, status: en.status, public_url: postUrl("en", en.slug) } : null };
+        }),
+      );
     },
   );
 
@@ -271,17 +440,24 @@ export function createPostsServer(): McpServer {
     "get_post",
     {
       title: "Get post",
-      description: "Read one post with its body as Markdown. Give either id or slug.",
+      description: "Read one post with its body as Markdown. Give id, or slug (with locale for an English slug).",
       inputSchema: {
         id: z.number().int().optional(),
         slug: z.string().optional(),
+        locale: z.enum(["vi", "en"]).optional().describe('Language of the slug. Default "vi".'),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ id, slug }) => {
-      const post = await findPost(id, slug);
+    async ({ id, slug, locale }) => {
+      const post = await findPost(id, slug, locale);
       if (!post) return fail("Post not found.");
-      return ok({ ...summary(post), seo: seoReport(post), markdown: docToMarkdown(post.body) });
+      const english = post.locale === "vi" ? await findTranslation(post.id, "en") : null;
+      return ok({
+        ...summary(post),
+        ...(post.locale === "vi" ? { english: english ? { id: english.id, slug: english.slug, status: english.status } : null } : {}),
+        seo: seoReport(post),
+        markdown: docToMarkdown(post.body),
+      });
     },
   );
 
@@ -290,7 +466,7 @@ export function createPostsServer(): McpServer {
     {
       title: "Create post",
       description:
-        "Create a news post from Markdown. Saved as a draft unless status is \"published\". Returns the admin link for review and the public link.",
+        "Create a Vietnamese news post from Markdown. Saved as a draft unless status is \"published\". Returns the admin link for review and the public link. For an English version use save_translation.",
       inputSchema: {
         title: z.string().min(1).max(200).describe("Post title (Vietnamese)."),
         markdown: z.string().min(1).max(MAX_MARKDOWN).describe("Post body in Markdown. Do not repeat the title as a heading."),
@@ -298,52 +474,7 @@ export function createPostsServer(): McpServer {
       },
       annotations: { destructiveHint: false, idempotentHint: false },
     },
-    async (input) => {
-      const title = input.title.trim();
-      const slug = slugify(input.slug || title);
-      if (!slug) return fail("Could not build a slug from the title; pass one explicitly.");
-      if (await slugTaken(slug)) return fail(`Slug "${slug}" is already used by another post. Pick a different slug.`);
-
-      let publishedAt: Date | null = null;
-      if (input.published_at) {
-        publishedAt = parseDate(input.published_at);
-        if (!publishedAt) return fail(`Invalid published_at: ${input.published_at}`);
-      }
-      const status = input.status ?? "draft";
-      if (status === "published" && !publishedAt) publishedAt = new Date();
-
-      try {
-        const body = markdownToDoc(input.markdown);
-        if (!body.content?.length) return fail("The Markdown body is empty.");
-        await rehostBodyImages(body, slug);
-        const coverUrl = (await resolveCover(input.cover_image_url, `${slug}-cover`)) ?? null;
-
-        const db = await getDb();
-        const [post] = await db
-          .insert(schema.posts)
-          .values({
-            title,
-            slug,
-            excerpt: (input.excerpt ?? "").trim(),
-            coverUrl,
-            coverAlt: (input.cover_alt ?? "").trim(),
-            body,
-            status,
-            publishedAt,
-            seoTitle: (input.seo_title ?? "").trim(),
-            metaDescription: (input.meta_description ?? "").trim(),
-            focusKeyword: (input.focus_keyword ?? "").trim(),
-            noindex: input.noindex ?? false,
-          })
-          .returning();
-        await recordSlugChange(post.id, null, slug);
-        revalidatePublic();
-        if (post.status === "published" && !post.noindex) pingIndexNow(post.slug);
-        return ok({ ...summary(post), seo: seoReport(post) });
-      } catch (error) {
-        return fail(error instanceof Error ? error.message : String(error));
-      }
-    },
+    async (input) => insertPost("vi", null, input),
   );
 
   server.registerTool(
@@ -351,7 +482,7 @@ export function createPostsServer(): McpServer {
     {
       title: "Update post",
       description:
-        "Change an existing post. Only the fields you pass change. Passing markdown replaces the whole body (read it with get_post first). Set status to \"draft\" to unpublish.",
+        "Change an existing post (Vietnamese or English). Only the fields you pass change. Passing markdown replaces the whole body (read it with get_post first). Set status to \"draft\" to unpublish.",
       inputSchema: {
         id: z.number().int().describe("Post id from list_posts or get_post."),
         title: z.string().min(1).max(200).optional(),
@@ -363,58 +494,33 @@ export function createPostsServer(): McpServer {
     async (input) => {
       const post = await findPost(input.id);
       if (!post) return fail("Post not found.");
+      return updateExisting(post, input);
+    },
+  );
 
-      const title = input.title?.trim() ?? post.title;
-      const slug = input.slug !== undefined ? slugify(input.slug || title) : post.slug;
-      if (!slug) return fail("Invalid slug.");
-      if (slug !== post.slug && (await slugTaken(slug, post.id))) return fail(`Slug "${slug}" is already used by another post.`);
-
-      const status = input.status ?? post.status;
-      let publishedAt = post.publishedAt;
-      if (input.published_at !== undefined) {
-        publishedAt = parseDate(input.published_at);
-        if (!publishedAt) return fail(`Invalid published_at: ${input.published_at}`);
-      }
-      if (status === "published" && !publishedAt) publishedAt = new Date();
-
-      try {
-        let body = post.body;
-        if (input.markdown !== undefined) {
-          body = markdownToDoc(input.markdown);
-          if (!body.content?.length) return fail("The Markdown body is empty.");
-          await rehostBodyImages(body, slug);
-        }
-        const coverUrl = await resolveCover(input.cover_image_url, `${slug}-cover`);
-
-        const db = await getDb();
-        const [updated] = await db
-          .update(schema.posts)
-          .set({
-            title,
-            slug,
-            body,
-            status,
-            publishedAt,
-            ...(input.excerpt !== undefined ? { excerpt: input.excerpt.trim() } : {}),
-            ...(coverUrl !== undefined ? { coverUrl } : {}),
-            ...(input.cover_alt !== undefined ? { coverAlt: input.cover_alt.trim() } : {}),
-            ...(input.seo_title !== undefined ? { seoTitle: input.seo_title.trim() } : {}),
-            ...(input.meta_description !== undefined ? { metaDescription: input.meta_description.trim() } : {}),
-            ...(input.focus_keyword !== undefined ? { focusKeyword: input.focus_keyword.trim() } : {}),
-            ...(input.noindex !== undefined ? { noindex: input.noindex } : {}),
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.posts.id, post.id))
-          .returning();
-        // A renamed published post keeps its old URL as a redirect, like in /admin.
-        await recordSlugChange(post.id, { slug: post.slug, status: post.status }, slug);
-        revalidatePublic();
-        revalidatePath(`/admin/posts/${post.id}`);
-        if (updated.status === "published" && !updated.noindex) pingIndexNow(updated.slug);
-        return ok({ ...summary(updated), seo: seoReport(updated) });
-      } catch (error) {
-        return fail(error instanceof Error ? error.message : String(error));
-      }
+  server.registerTool(
+    "save_translation",
+    {
+      title: "Save translation",
+      description:
+        "Create or update the English version of a Vietnamese post, published at /en/news/<slug>. Creating needs title and markdown; on an existing translation only the fields you pass change. The cover image defaults to the original's. Saved as a draft unless status is \"published\".",
+      inputSchema: {
+        post_id: z.number().int().describe("Id of the Vietnamese original."),
+        locale: z.enum(["en"]).optional().describe('Language of the translation. Only "en" for now.'),
+        title: z.string().min(1).max(200).optional().describe("English title."),
+        markdown: z.string().min(1).max(MAX_MARKDOWN).optional().describe("English body in Markdown. Do not repeat the title as a heading."),
+        ...postFields,
+      },
+      annotations: { destructiveHint: false, idempotentHint: true },
+    },
+    async ({ post_id, locale = "en", ...input }) => {
+      const original = await findPost(post_id);
+      if (!original) return fail("Post not found.");
+      if (original.locale !== "vi") return fail(`Post ${post_id} is itself a translation; pass the Vietnamese original (id ${original.translationOf}).`);
+      const existing = await findTranslation(original.id, locale);
+      if (existing) return updateExisting(existing, input);
+      if (!input.title || !input.markdown) return fail("A new translation needs title and markdown.");
+      return insertPost(locale, original.id, { ...input, title: input.title, markdown: input.markdown }, original.coverUrl);
     },
   );
 

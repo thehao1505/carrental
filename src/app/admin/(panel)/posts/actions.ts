@@ -10,6 +10,7 @@ import { POSTS_TAG } from "@/lib/posts/queries";
 import { clearSlugCache } from "@/lib/posts/slugs";
 import { pingIndexNow, recordSlugChange } from "@/lib/posts/publish";
 import { slugify } from "@/features/admin/slugify";
+import type { Locale } from "@/lib/i18n/config";
 
 export type PostState = { error?: string; savedAt?: number };
 
@@ -19,6 +20,7 @@ function refreshPublic() {
   clearSlugCache();
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
+  revalidatePath("/en/llms.txt");
   revalidatePath("/llms-full.txt");
 }
 
@@ -44,6 +46,9 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
   const metaDescription = String(form.get("metaDescription") ?? "").trim().slice(0, 300);
   const focusKeyword = String(form.get("focusKeyword") ?? "").trim().slice(0, 200);
   const noindex = form.get("noindex") === "on";
+  // Only read when creating: a post never changes language or original.
+  const translationOfRaw = Number(form.get("translationOf") ?? 0);
+  const newTranslationOf = Number.isInteger(translationOfRaw) && translationOfRaw > 0 ? translationOfRaw : null;
 
   if (!title) return { error: "Cần có tiêu đề." };
   if (!slug) return { error: "Đường dẫn (slug) không hợp lệ." };
@@ -59,10 +64,29 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
 
   const db = await getDb();
   const { posts } = schema;
+  const [before] = id
+    ? await db.select({ slug: posts.slug, status: posts.status, locale: posts.locale }).from(posts).where(eq(posts.id, id)).limit(1)
+    : [];
+  if (id && !before) return { error: "Bài viết không còn tồn tại." };
+
+  // A new translation: its original must be a Vietnamese post with no English version yet.
+  let locale: Locale = before?.locale ?? "vi";
+  if (!id && newTranslationOf) {
+    const [original] = await db.select({ locale: posts.locale }).from(posts).where(eq(posts.id, newTranslationOf)).limit(1);
+    if (!original || original.locale !== "vi") return { error: "Không tìm thấy bài gốc tiếng Việt." };
+    const [existing] = await db
+      .select({ id: posts.id })
+      .from(posts)
+      .where(and(eq(posts.translationOf, newTranslationOf), eq(posts.locale, "en")))
+      .limit(1);
+    if (existing) return { error: "Bài này đã có bản tiếng Anh." };
+    locale = "en";
+  }
+
   const [clash] = await db
     .select({ id: posts.id })
     .from(posts)
-    .where(id ? and(eq(posts.slug, slug), ne(posts.id, id)) : eq(posts.slug, slug))
+    .where(and(eq(posts.locale, locale), eq(posts.slug, slug), id ? ne(posts.id, id) : undefined))
     .limit(1);
   if (clash) return { error: `Đường dẫn "${slug}" đã có bài khác dùng.` };
 
@@ -75,18 +99,21 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
   } as const;
 
   if (id) {
-    const [before] = await db.select({ slug: posts.slug, status: posts.status }).from(posts).where(eq(posts.id, id)).limit(1);
     await db.update(posts).set(values).where(eq(posts.id, id));
-    await recordSlugChange(id, before ?? null, slug);
+    await recordSlugChange(id, locale, before ?? null, slug);
     refreshPublic();
-    if (status === "published" && !noindex) pingIndexNow(slug);
+    if (status === "published" && !noindex) pingIndexNow(locale, slug);
     return { savedAt: Date.now() };
   }
 
-  const [created] = await db.insert(posts).values(values).returning({ id: posts.id });
-  await recordSlugChange(created.id, null, slug);
+  const [created] = await db
+    .insert(posts)
+    .values({ ...values, locale, translationOf: locale === "vi" ? null : newTranslationOf })
+    .returning({ id: posts.id });
+  await recordSlugChange(created.id, locale, null, slug);
   refreshPublic();
-  if (status === "published" && !noindex) pingIndexNow(slug);
+  if (status === "published" && !noindex) pingIndexNow(locale, slug);
+  if (newTranslationOf) revalidatePath(`/admin/posts/${newTranslationOf}`);
   redirect(`/admin/posts/${created.id}?created=1`);
 }
 

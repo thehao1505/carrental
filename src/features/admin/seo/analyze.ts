@@ -1,5 +1,7 @@
 import { bodyFacts, countWords, isInternalLink, toSlug, type BodyFacts } from "@/features/tin-tuc/post-text";
 import type { PageKind } from "@/db/schema";
+import type { Locale } from "@/lib/i18n/config";
+import { postPath } from "@/lib/i18n/routes";
 
 /**
  * The one SEO checklist for every page on the site: news posts (read from the
@@ -131,8 +133,10 @@ export type SeoDoc = {
 };
 
 /** What Google shows for a post: our <title> and description after fallbacks. */
-export const TITLE_SUFFIX = " | DVDL Đại Dương Ban Mê";
-export const effectiveTitle = (i: { title: string; seoTitle: string }) => (i.seoTitle.trim() ? i.seoTitle.trim() : `${i.title.trim()}${TITLE_SUFFIX}`);
+export const TITLE_SUFFIXES: Record<Locale, string> = { vi: " | DVDL Đại Dương Ban Mê", en: " | DVDL Dai Duong Ban Me" };
+export const TITLE_SUFFIX = TITLE_SUFFIXES.vi;
+export const effectiveTitle = (i: { title: string; seoTitle: string; locale?: Locale }) =>
+  i.seoTitle.trim() ? i.seoTitle.trim() : `${i.title.trim()}${TITLE_SUFFIXES[i.locale ?? "vi"]}`;
 export const effectiveDescription = (i: { excerpt: string; metaDescription: string }) => i.metaDescription.trim() || i.excerpt.trim();
 
 /** Google's desktop result: title in 20px Arial cut near 580px, description in 14px Arial near 920px. */
@@ -213,6 +217,9 @@ export function descriptionFrom(text: string, max = 155): string {
 
 const sentencesOf = (text: string) => text.split(/(?<=[.!?…])\s+/).filter((s) => countWords(s) > 0);
 const list = (items: string[], n = 2) => items.slice(0, n).map((t) => `"${t}"`).join(", ") + (items.length > n ? ` và ${items.length - n} trang khác` : "");
+/** /tin-tuc/<slug> or /en/news/<slug>. */
+export const isArticlePath = (p: string) => /^\/(tin-tuc|en\/news)\/[^/]+$/.test(p);
+
 const pathOf = (href: string) => href.replace(/^https?:\/\/(www\.)?dvdldaiduong\.com/i, "").replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
 
 /** Length thresholds by what the page is for. Everything else is the same for all pages. */
@@ -275,7 +282,7 @@ export function analyzeDoc(doc: SeoDoc): SeoReport {
       "kw-slug",
       "Từ khóa trong đường dẫn",
       slugOk ? "good" : "warn",
-      slugOk ? undefined : doc.pathLocked ? "Trang đã lên Google: đổi đường dẫn bây giờ làm mất thứ hạng, nên mục này không tính điểm." : article ? `Gợi ý: /tin-tuc/${slugKw}` : undefined,
+      slugOk ? undefined : doc.pathLocked ? "Trang đã lên Google: đổi đường dẫn bây giờ làm mất thứ hạng, nên mục này không tính điểm." : article ? `Gợi ý: ${doc.path.replace(/[^/]*$/, slugKw)}` : undefined,
       doc.pathLocked ? 0 : 1,
       !slugOk && doc.fixes?.slug && slugKw ? { label: "Dùng đường dẫn gợi ý", field: "slug", value: slugKw } : undefined,
     );
@@ -406,7 +413,7 @@ export function analyzeDoc(doc: SeoDoc): SeoReport {
   const internalTargets = new Set(internalLinks.map((l) => pathOf(l.href)));
   const known = new Set((doc.knownPaths ?? []).map(pathOf));
   const self = pathOf(doc.path);
-  const dead = doc.knownPaths ? [...internalTargets].filter((p) => p.startsWith("/tin-tuc/") && p !== self && !known.has(p)) : [];
+  const dead = doc.knownPaths ? [...internalTargets].filter((p) => isArticlePath(p) && p !== self && !known.has(p)) : [];
   const internal = [...internalTargets].filter((p) => p !== self && !dead.includes(p)).length;
   add("links", "links-in", `${internal} link nội bộ`, internal >= 2 ? "good" : internal === 1 ? "warn" : "bad", internal < 2 ? "Link tới trang dịch vụ, bảng giá hoặc bài liên quan giúp Google hiểu cấu trúc site và giữ khách ở lại." : undefined, 2);
   if (dead.length) add("links", "links-dead", `${dead.length} link tới bài không tồn tại`, "bad", `${dead.slice(0, 3).join(", ")}: bài đã xóa, đổi đường dẫn hoặc chưa đăng.`, 2);
@@ -494,9 +501,13 @@ export type SiblingPost = {
   excerpt: string;
   focusKeyword: string;
   status: "draft" | "published";
+  /** Default "vi". Posts are only compared with posts in the same locale. */
+  locale?: Locale;
 };
 
 export type SeoInput = {
+  /** Default "vi": the post's URL is /tin-tuc/<slug>; "en" is /en/news/<slug>. */
+  locale?: Locale;
   title: string;
   seoTitle: string;
   slug: string;
@@ -521,7 +532,7 @@ export type SeoInput = {
 };
 
 export const postSibling = (p: SiblingPost): SeoSibling => ({
-  path: `/tin-tuc/${p.slug}`,
+  path: postPath(p.locale ?? "vi", p.slug),
   label: p.title,
   title: effectiveTitle(p),
   description: effectiveDescription(p),
@@ -547,7 +558,7 @@ export function postDoc(input: SeoInput): SeoDoc {
   const locked = Boolean(input.publishedSlug);
   return {
     kind: "article",
-    path: `/tin-tuc/${input.slug}`,
+    path: postPath(input.locale ?? "vi", input.slug),
     title: effectiveTitle(input),
     h1: input.title,
     h1Count: input.title.trim() ? 1 : 0,
@@ -587,7 +598,7 @@ export function scorePosts(rows: ScorablePost[], knownPaths: string[], otherPage
         ...p,
         coverUrl: p.coverUrl ?? "",
         publishedSlug: p.status === "published" ? p.slug : undefined,
-        siblings: rows.filter((o) => o.id !== p.id),
+        siblings: rows.filter((o) => o.id !== p.id && (o.locale ?? "vi") === (p.locale ?? "vi")),
         knownPaths,
         otherPages,
       }),

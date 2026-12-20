@@ -6,6 +6,7 @@ import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/admin/auth";
 import { getSiteCrawl, pageEditorContext } from "@/lib/admin/site-audit";
 import { getLinkTargets } from "@/lib/posts/link-targets";
+import { isArticlePath } from "@/features/admin/seo/analyze";
 import { siteUrl } from "@/lib/i18n/routes";
 import { DEFAULT_PAGE_SETTINGS } from "@/features/admin/seo/page-audit";
 import { PageSeoEditor } from "@/features/admin/seo/page-seo-editor";
@@ -19,7 +20,7 @@ type Props = { searchParams: Promise<{ path?: string; saved?: string }> };
 export default async function PageSeoPage({ searchParams }: Props) {
   await requireUser();
   const { path, saved } = await searchParams;
-  if (!path?.startsWith("/") || path.startsWith("/tin-tuc/")) notFound();
+  if (!path?.startsWith("/") || isArticlePath(path)) notFound();
 
   const db = await getDb();
   const [crawl, posts, linkTargets, rows] = await Promise.all([

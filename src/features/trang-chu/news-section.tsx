@@ -13,7 +13,7 @@ type NewsSectionProps = {
 
 export async function NewsSection({ dict, locale, basePath }: NewsSectionProps) {
   // The home page must render even if the database is briefly unreachable.
-  const posts = await getPublishedPosts(0, 6).catch((error) => {
+  const posts = await getPublishedPosts(locale, 0, 6).catch((error) => {
     console.error("NewsSection:", error);
     return [];
   });

@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { siteUrl } from "@/lib/i18n/routes";
-import { analyzeDoc, pageSibling, parseKeywords, postSibling, scorePosts, type Check, type ScorablePost, type SeoSibling } from "@/features/admin/seo/analyze";
+import { postPath, siteUrl } from "@/lib/i18n/routes";
+import { analyzeDoc, isArticlePath, pageSibling, parseKeywords, postSibling, scorePosts, type Check, type ScorablePost, type SeoSibling } from "@/features/admin/seo/analyze";
 import { decodeEntities, readPage } from "@/features/admin/seo/html";
 import { DEFAULT_PAGE_SETTINGS, pageData, pageDocFrom, pageKeywords, templateChecks, type PageData, type PageSettings } from "@/features/admin/seo/page-audit";
 import type { PageSeoRow } from "@/lib/seo/page-seo";
@@ -87,7 +87,7 @@ async function crawl(): Promise<SiteCrawl> {
       url,
       path,
       lang: path === "/en" || path.startsWith("/en/") ? ("en" as const) : ("vi" as const),
-      kind: path.startsWith("/tin-tuc/") ? ("news" as const) : ("page" as const),
+      kind: isArticlePath(path) ? ("news" as const) : ("page" as const),
     };
     const t0 = Date.now();
     try {
@@ -120,7 +120,7 @@ export function scoreSite(
     knownPaths,
     pageRows.filter((r) => r.kind !== "legal" && r.focusKeyword.trim()).map(pageSibling),
   );
-  const postByPath = new Map(posts.filter((p) => p.status === "published").map((p) => [`/tin-tuc/${p.slug}`, p]));
+  const postByPath = new Map(posts.filter((p) => p.status === "published").map((p) => [postPath(p.locale ?? "vi", p.slug), p]));
   const pageSiblings: SeoSibling[] = crawl.pages.flatMap((p) => {
     if (!p.data) return [];
     const s = settingsFor(p.path);

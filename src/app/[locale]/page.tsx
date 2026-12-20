@@ -21,13 +21,6 @@ import { requireLocale, resolveLocale, type LocaleParams } from "./locale-params
 import { withPageSeo } from "@/lib/seo/page-seo";
 
 /**
- * Blog posts come from /admin and have no `language` field, so they exist only
- * in Vietnamese. The home page therefore shows the news strip in the default
- * locale only — the same reason `news` sits in `hreflangExcluded`.
- */
-const hasNewsContent = (locale: Locale) => locale === defaultLocale;
-
-/**
  * `generateMetadata` resolves the locale without throwing. A `notFound()` raised
  * during metadata generation runs outside the render tree, so Next falls back to
  * its bare error shell instead of the not-found boundary inside this layout —
@@ -191,15 +184,14 @@ export default async function Home({ params }: LocaleParams) {
         viewLabel={dict.pages.home.hero.viewVehicle}
         carRentalBasePath={routePaths.carRental[locale]}
       />
-      {hasNewsContent(locale) && (
-        <Suspense>
-          <NewsSection
-            dict={dict.newsSection}
-            locale={locale}
-            basePath={path("news", locale) ?? "/"}
-          />
-        </Suspense>
-      )}
+      {/* Each locale shows its own posts; the strip hides itself when there are none. */}
+      <Suspense>
+        <NewsSection
+          dict={dict.newsSection}
+          locale={locale}
+          basePath={path("news", locale) ?? "/"}
+        />
+      </Suspense>
       <Testimonials
         dict={dict.testimonials}
         items={getTestimonials(locale)}

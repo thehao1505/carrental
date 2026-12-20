@@ -43,8 +43,7 @@ export const en = {
   },
 
   header: {
-    // Mirrors the Vietnamese nav one for one. "News" points at the English
-    // listing shell; the articles behind it are Vietnamese (see /en/news).
+    // Mirrors the Vietnamese nav one for one.
     nav: [
       { label: "About Us", href: p("about") },
       { label: "Car Rental", href: p("carRental") },

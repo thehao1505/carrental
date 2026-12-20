@@ -1,5 +1,6 @@
 import { getCarRentalData } from "@/lib/data";
-import { carRentalUrl, routePaths, siteUrl, url } from "@/lib/i18n/routes";
+import { carRentalUrl, postUrl, siteUrl, url } from "@/lib/i18n/routes";
+import { getPublishedPosts } from "@/lib/posts/queries";
 import { tourPrices } from "@/app/[locale]/dak-lak-tours/tour-prices";
 import { formatNumber } from "@/lib/i18n/format";
 
@@ -7,10 +8,16 @@ const LOCALE = "en" as const;
 
 export const revalidate = 3600;
 
-// English counterpart of /llms.txt. Every page here exists in English; the only
-// Vietnamese-only content left is the blog article bodies, which is stated
-// explicitly rather than quietly linked to.
+// English counterpart of /llms.txt. Every page here exists in English; the
+// articles listed are the ones translated so far.
 export async function GET() {
+  let posts: { slug: string; title: string }[] = [];
+  try {
+    posts = (await getPublishedPosts(LOCALE, 0, 1000)).filter((p) => !p.noindex);
+  } catch {
+    // fallback to empty if the database is unavailable
+  }
+
   const vehicles = getCarRentalData(LOCALE);
 
   const lines: string[] = [
@@ -31,7 +38,7 @@ export async function GET() {
     `- [Corporate car rental](${url("carRentalCorporate", LOCALE)}): Monthly, quarterly and annual contracts, 10% VAT invoices, staff shuttles and conference transport`,
     `- [About us](${url("about", LOCALE)}): Company background, values and service commitments`,
     `- [Contact](${url("contact", LOCALE)}): Phone, Zalo, email and office address`,
-    `- [News](${url("news", LOCALE)}): Travel guides and company news — English page, Vietnamese articles`,
+    `- [News](${url("news", LOCALE)}): Travel guides for Buon Ma Thuot and Dak Lak, and car rental tips`,
     ``,
     `## Vehicles`,
     ``,
@@ -48,7 +55,9 @@ export async function GET() {
     ``,
     `- Prices are quoted in Vietnamese dong (VND) and include driver and fuel.`,
     `- Road tolls, parking and sightseeing entry fees are not included.`,
-    `- Blog article bodies are published in Vietnamese only; the English listing at ${url("news", LOCALE)} links through to them at ${siteUrl}${routePaths.news.vi}.`,
+    ...(posts.length
+      ? [``, `## Travel guides`, ``, ...posts.map((p) => `- [${p.title}](${postUrl(LOCALE, p.slug)})`)]
+      : []),
   ];
 
   return new Response(lines.join("\n"), {

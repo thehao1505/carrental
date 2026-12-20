@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/i18n/config";
 import { switchLocalePath } from "@/lib/i18n/routes";
+import { alternatePath } from "./alternate-path";
 import type { Dictionary } from "@/lib/i18n/types";
 
 type LanguageSwitcherProps = {
@@ -12,8 +13,9 @@ type LanguageSwitcherProps = {
 
 /**
  * Links to the equivalent page in the other locale rather than always to its
- * home page. Pages with no counterpart (e.g. blog posts) fall back to the home
- * page of the target locale — see switchLocalePath.
+ * home page. A translated article is found through its hreflang tags when
+ * clicked; pages with no counterpart (an untranslated article) fall back to the
+ * home page of the target locale — see switchLocalePath.
  *
  * Deliberately a plain <a>, not next/link: the locale is resolved in the root
  * layout, which is a shared segment for every route, and the App Router does
@@ -46,6 +48,13 @@ export default function LanguageSwitcher({
             ) : (
               <a
                 href={switchLocalePath(pathname, option.locale as Locale)}
+                onClick={(e) => {
+                  const alt = alternatePath(option.locale as Locale);
+                  if (alt && alt !== new URL(e.currentTarget.href).pathname) {
+                    e.preventDefault();
+                    window.location.assign(alt);
+                  }
+                }}
                 hrefLang={option.locale}
                 lang={option.locale}
                 title={option.name}

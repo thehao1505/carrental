@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { routePaths, switchLocalePath } from "@/lib/i18n/routes";
+import { alternatePath } from "./alternate-path";
 import type { Dictionary } from "@/lib/i18n/types";
 
 /**
@@ -65,10 +66,11 @@ export default function LocaleSuggestion({
       return;
     }
 
-    // switchLocalePath falls back to the target's home page when this page has
-    // no counterpart (e.g. an article). That isn't "this page in your
-    // language", so don't offer it.
-    const href = switchLocalePath(pathname, target);
+    // A translated article names its counterpart in its hreflang tags.
+    // Otherwise switchLocalePath falls back to the target's home page when
+    // this page has no counterpart (an untranslated article). That isn't
+    // "this page in your language", so don't offer it.
+    const href = alternatePath(target) ?? switchLocalePath(pathname, target);
     const isHome = pathname === routePaths.home[current];
     setSuggestion(
       href === routePaths.home[target] && !isHome

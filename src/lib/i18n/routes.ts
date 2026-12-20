@@ -37,9 +37,7 @@ export const routePaths = {
   tours: { vi: "/tour-dak-lak", en: "/en/dak-lak-tours" },
   privacyPolicy: { vi: "/chinh-sach-bao-mat", en: "/en/privacy-policy" },
   shippingPolicy: { vi: "/chinh-sach-van-chuyen", en: "/en/booking-policy" },
-  // The listing page has an English shell, but every article body comes from
-  // /admin and is Vietnamese-only (posts have no `language` field). See
-  // `hreflangExcluded` below for why this pair is kept out of hreflang.
+  // Each listing shows the posts written in (or translated into) its locale.
   news: { vi: "/tin-tuc", en: "/en/news" },
 } as const satisfies Record<string, Record<Locale, string | null>>;
 
@@ -47,17 +45,10 @@ export type RouteKey = keyof typeof routePaths;
 
 /**
  * Routes that exist in both locales but must NOT advertise each other via
- * hreflang.
- *
- * /tin-tuc and /en/news share the same Vietnamese article list — only the
- * surrounding chrome is translated. hreflang tells Google "same content, other
- * language", which isn't true here: an English searcher sent to /en/news would
- * still land on Vietnamese articles. Both URLs stay indexable and self-canonical;
- * they just don't claim to be translations of one another.
- *
- * Remove a key from this set once its content is genuinely translated.
+ * hreflang, because one is not a translation of the other. Empty today; a key
+ * goes here when its two pages differ in content, not just in language.
  */
-export const hreflangExcluded: ReadonlySet<RouteKey> = new Set(["news"]);
+export const hreflangExcluded: ReadonlySet<RouteKey> = new Set<RouteKey>();
 
 /**
  * Vehicle detail slugs per locale, keyed by a locale-neutral vehicle id.
@@ -179,7 +170,8 @@ export function carRentalAlternates(slug: string, locale: Locale): Alternates {
 /**
  * Maps the current pathname to the equivalent page in `target`, for the language
  * switcher. Falls back to the target locale's home page when the current page
- * has no counterpart (e.g. a blog post).
+ * has no counterpart here: articles pair up in the database, and the switcher
+ * reads their pairing from the page's hreflang tags (src/features/alternate-path.ts).
  */
 export function switchLocalePath(pathname: string, target: Locale): string {
   const clean = pathname.replace(/\/+$/, "") || "/";
@@ -271,9 +263,9 @@ export function toInternalPath(pathname: string): string | null {
  * a locale and only 404s from inside the page via notFound(), which Next
  * renders as a client-side error shell with no server-rendered content.
  *
- * News article slugs live in the database, so any single segment under the news base
+ * News article slugs live in the database, so any single segment under a news base
  * counts as published here; src/proxy.ts checks the slug itself against the database
- * (see newsArticleSlug).
+ * (see newsArticle).
  */
 export function isPublishedPath(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, "") || "/";
@@ -291,24 +283,33 @@ export function isPublishedPath(pathname: string): boolean {
     }
   }
 
-  return newsArticleSlug(clean) !== null;
+  return newsArticle(clean) !== null;
 }
 
 /**
- * The article slug `pathname` addresses, e.g. "abc" for /tin-tuc/abc, or `null`
- * when it isn't an article URL.
- *
- * Articles exist in the default locale only: posts have no `language`
- * field, and the English news listing links straight at the Vietnamese article
- * URLs. So /en/news/<slug> is never an article URL.
+ * The article `pathname` addresses, e.g. { locale: "vi", slug: "abc" } for
+ * /tin-tuc/abc or { locale: "en", slug: "abc" } for /en/news/abc, or `null`
+ * when it isn't an article URL. The slug is still percent-encoded.
  */
-export function newsArticleSlug(pathname: string): string | null {
+export function newsArticle(pathname: string): { locale: Locale; slug: string } | null {
   const clean = pathname.replace(/\/+$/, "") || "/";
-  const newsBase = routePaths.news[defaultLocale];
-  if (!clean.startsWith(`${newsBase}/`)) return null;
+  for (const locale of locales) {
+    const newsBase = routePaths.news[locale];
+    if (!clean.startsWith(`${newsBase}/`)) continue;
+    const slug = clean.slice(newsBase.length + 1);
+    return slug.length > 0 && !slug.includes("/") ? { locale, slug } : null;
+  }
+  return null;
+}
 
-  const slug = clean.slice(newsBase.length + 1);
-  return slug.length > 0 && !slug.includes("/") ? slug : null;
+/** Public path of an article, e.g. /tin-tuc/abc or /en/news/abc. */
+export function postPath(locale: Locale, slug: string): string {
+  return `${routePaths.news[locale]}/${slug}`;
+}
+
+/** Absolute URL of an article. */
+export function postUrl(locale: Locale, slug: string): string {
+  return `${siteUrl}${postPath(locale, slug)}`;
 }
 
 /**

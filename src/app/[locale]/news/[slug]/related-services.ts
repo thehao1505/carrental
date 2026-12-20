@@ -1,7 +1,7 @@
-import { carRentalPath, carRentalSlugs, path } from "@/lib/i18n";
+import { carRentalPath, carRentalSlugs, path, type Locale } from "@/lib/i18n";
 
 /**
- * The "Dịch vụ liên quan" links under every article.
+ * The "Dịch vụ liên quan" / "Related services" links under every article.
  *
  * Blog posts are what earns links and visits, while the service pages are what
  * should rank for "thuê xe du lịch …". Each article therefore links to the two
@@ -9,8 +9,8 @@ import { carRentalPath, carRentalSlugs, path } from "@/lib/i18n";
  * link text. In-body links written in the post editor are worth more and should still be
  * added; this block guarantees a baseline for every post, including new ones.
  *
- * Article bodies are Vietnamese-only (see content.vi.tsx), so these are too,
- * which is why this lives beside the route and not in src/features.
+ * Each locale has its own link text, matching what its pages rank for. This
+ * lives beside the route and not in src/features because only articles use it.
  */
 export type RelatedService = {
   href: string;
@@ -20,8 +20,9 @@ export type RelatedService = {
 };
 
 const vi = "vi" as const;
+const en = "en" as const;
 
-const services = {
+const servicesVi = {
   home: {
     href: path("home", vi) ?? "/",
     label: "Thuê xe du lịch Buôn Ma Thuột",
@@ -74,10 +75,65 @@ const services = {
   },
 } satisfies Record<string, RelatedService>;
 
-type ServiceKey = keyof typeof services;
+type ServiceKey = keyof typeof servicesVi;
+
+const servicesEn: Record<ServiceKey, RelatedService> = {
+  home: {
+    href: path("home", en) ?? "/en",
+    label: "Car rental with driver in Buon Ma Thuot",
+    blurb: "4 to 45-seat vehicles with a driver, door-to-door pickup 24/7.",
+  },
+  carRental: {
+    href: path("carRental", en) ?? "/en",
+    label: "Buon Ma Thuot car rental service",
+    blurb: "Every vehicle class: 4, 7, 16, 29, 45 seats and limousines.",
+  },
+  travel: {
+    href: path("carRentalTravel", en) ?? "/en",
+    label: "Dak Lak tourist car rental",
+    blurb: "Buon Don, Lak Lake and Dray Nur with a local driver.",
+  },
+  highlands: {
+    href: path("carRentalHighlands", en) ?? "/en",
+    label: "Central Highlands car rental",
+    blurb: "Pleiku, Mang Den, Da Lat and Nha Trang, priced per route.",
+  },
+  airport: {
+    href: path("carRentalAirport", en) ?? "/en",
+    label: "Buon Ma Thuot airport transfer",
+    blurb: "Fixed one-way fares, 4–45 seats, late-night flights too.",
+  },
+  tours: {
+    href: path("tours", en) ?? "/en",
+    label: "Dak Lak private tours",
+    blurb: "1 to 3-day itineraries with your own car and driver.",
+  },
+  pricing: {
+    href: path("pricing", en) ?? "/en",
+    label: "Car rental price list",
+    blurb: "Airport, per-route and per-kilometre rates, fuel included.",
+  },
+  corporate: {
+    href: path("carRentalCorporate", en) ?? "/en",
+    label: "Corporate car rental in Dak Lak",
+    blurb: "Monthly contracts with VAT invoices.",
+  },
+  sevenSeat: {
+    href: carRentalPath(carRentalSlugs["7-seat"].en, en),
+    label: "7-seat car rental in Buon Ma Thuot",
+    blurb: "Innova, Fortuner or Xpander for groups of 4–7.",
+  },
+  sixteenSeat: {
+    href: carRentalPath(carRentalSlugs["16-seat"].en, en),
+    label: "16-seat car rental in Buon Ma Thuot",
+    blurb: "For groups of 10–16 on tours and long routes.",
+  },
+};
+
+const services: Record<Locale, Record<ServiceKey, RelatedService>> = { vi: servicesVi, en: servicesEn };
 
 /** Every service page with its keyword link text, for the editor's link dialog. */
-export const serviceLinks: RelatedService[] = Object.values(services);
+export const serviceLinks = (locale: Locale): RelatedService[] => Object.values(services[locale]);
 
 /**
  * Topic rules, first match wins. Each is tested against the post's slug and
@@ -85,29 +141,29 @@ export const serviceLinks: RelatedService[] = Object.values(services);
  * editing this file.
  */
 const rules: { match: RegExp; services: ServiceKey[] }[] = [
-  { match: /san-bay|sân bay/, services: ["airport", "carRental", "pricing"] },
-  { match: /cong-tac|công tác|doanh nghiệp/, services: ["corporate", "carRental", "pricing"] },
-  { match: /7-cho|7 chỗ/, services: ["sevenSeat", "travel", "pricing"] },
+  { match: /san-bay|sân bay|airport/, services: ["airport", "carRental", "pricing"] },
+  { match: /cong-tac|công tác|doanh nghiệp|business|corporate/, services: ["corporate", "carRental", "pricing"] },
+  { match: /7-cho|7 chỗ|7-seat|7 seat|seven-seat/, services: ["sevenSeat", "travel", "pricing"] },
   // Sightseeing, food and culture inside Dak Lak. Ahead of the inter-province
   // rule so "ẩm thực Tây Nguyên" stays a Dak Lak trip.
   {
-    match: /dray-nur|buon-don|ho-lak|dia-diem|checkin|san-may|am-thuc|van-hoa|camping/,
+    match: /dray-nur|buon-don|ho-lak|lak-lake|dia-diem|checkin|check-in|san-may|am-thuc|van-hoa|camping|food|culture|things-to-do/,
     services: ["travel", "tours", "pricing"],
   },
   {
-    match: /da-lat|đà lạt|nha-trang|nha trang|pleiku|mang-?den|măng đen|kon-?tum|tay-nguyen|tây nguyên|lien-tinh|liên tỉnh/,
+    match: /da-lat|đà lạt|nha-trang|nha trang|pleiku|mang-?den|măng đen|kon-?tum|tay-nguyen|tây nguyên|central-highlands|central highlands|lien-tinh|liên tỉnh/,
     services: ["highlands", "sixteenSeat", "pricing"],
   },
-  { match: /tour|lich-trinh|lịch trình/, services: ["tours", "travel", "pricing"] },
-  { match: /tiet-kiem|tiết kiệm|gia-|giá |bang-gia/, services: ["pricing", "carRental", "home"] },
-  { match: /thue-xe|thuê xe|tai-xe|tài xế/, services: ["home", "carRental", "pricing"] },
+  { match: /tour|lich-trinh|lịch trình|itinerary/, services: ["tours", "travel", "pricing"] },
+  { match: /tiet-kiem|tiết kiệm|gia-|giá |bang-gia|price|cheap|budget|save/, services: ["pricing", "carRental", "home"] },
+  { match: /thue-xe|thuê xe|tai-xe|tài xế|car-rental|car rental|driver/, services: ["home", "carRental", "pricing"] },
 ];
 
 /** Default for sightseeing, food and culture posts. */
 const fallback: ServiceKey[] = ["travel", "tours", "pricing"];
 
-export function relatedServices(slug: string, title = ""): RelatedService[] {
+export function relatedServices(locale: Locale, slug: string, title = ""): RelatedService[] {
   const haystack = `${slug} ${title}`.toLowerCase();
   const keys = rules.find((r) => r.match.test(haystack))?.services ?? fallback;
-  return keys.map((k) => services[k]);
+  return keys.map((k) => services[locale][k]);
 }

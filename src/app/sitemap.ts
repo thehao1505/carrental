@@ -7,13 +7,11 @@ import {
   carRentalSlugs,
   carRentalUrl,
   hreflangExcluded,
-  routePaths,
+  postUrl,
   url as routeUrl,
   vehicleIds,
   type RouteKey,
 } from "@/lib/i18n/routes";
-
-const siteUrl = "https://www.dvdldaiduong.com";
 
 /**
  * Rebuilt at least hourly. Saving a post in /admin also revalidates it at once;
@@ -202,17 +200,44 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const db = await getDb();
     const { posts: postsTable } = schema;
     const posts = await db
-      .select({ slug: postsTable.slug, publishedAt: postsTable.publishedAt, updatedAt: postsTable.updatedAt })
+      .select({
+        id: postsTable.id,
+        locale: postsTable.locale,
+        translationOf: postsTable.translationOf,
+        slug: postsTable.slug,
+        publishedAt: postsTable.publishedAt,
+        updatedAt: postsTable.updatedAt,
+      })
       .from(postsTable)
       .where(and(eq(postsTable.status, "published"), eq(postsTable.noindex, false), lte(postsTable.publishedAt, sql`now()`)));
 
-    postUrls = posts.map((post) => ({
-      url: `${siteUrl}${routePaths.news.vi}/${post.slug}`,
-      lastModified:
-        toYmd(post.updatedAt.toISOString()) ??
-        toYmd(post.publishedAt?.toISOString()) ??
-        new Date().toISOString().split("T")[0],
-    }));
+    // An article and its translation share a group (the original's id), and
+    // list each other as alternates, as the pages' own hreflang tags do.
+    const groups = new Map<number, Partial<Record<Locale, string>>>();
+    for (const p of posts) {
+      const group = p.translationOf ?? p.id;
+      groups.set(group, { ...groups.get(group), [p.locale]: postUrl(p.locale, p.slug) });
+    }
+
+    postUrls = posts.map((post) => {
+      const versions = groups.get(post.translationOf ?? post.id) ?? {};
+      const present = locales.filter((l) => versions[l]);
+      const languages =
+        present.length >= 2
+          ? {
+              ...Object.fromEntries(present.map((l) => [l, versions[l]!])),
+              "x-default": versions[defaultLocale] ?? versions[present[0]]!,
+            }
+          : undefined;
+      return {
+        url: postUrl(post.locale, post.slug),
+        lastModified:
+          toYmd(post.updatedAt.toISOString()) ??
+          toYmd(post.publishedAt?.toISOString()) ??
+          new Date().toISOString().split("T")[0],
+        ...(languages ? { alternates: { languages } } : {}),
+      };
+    });
   } catch {
     // fallback: don't crash if the database is unavailable
   }

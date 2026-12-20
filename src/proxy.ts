@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import {
   isPublishedPath,
-  newsArticleSlug,
-  routePaths,
+  newsArticle,
+  postPath,
   toInternalPath,
   toPublicPath,
 } from "@/lib/i18n/routes";
@@ -29,12 +29,12 @@ function isNonPageRequest(pathname: string): boolean {
   );
 }
 
-/** An article URL whose slug no published post has. */
+/** An article URL whose slug no published post in that locale has. */
 async function isUnknownArticle(pathname: string): Promise<boolean> {
-  const slug = newsArticleSlug(pathname);
-  if (slug === null) return false;
+  const article = newsArticle(pathname);
+  if (article === null) return false;
   try {
-    return !(await postExists(decodeURIComponent(slug)));
+    return !(await postExists(decodeURIComponent(article.slug), article.locale));
   } catch {
     // Malformed percent-encoding: no post can have this slug.
     return true;
@@ -98,16 +98,16 @@ export async function proxy(request: NextRequest) {
   }
 
   // A renamed article: send the old URL to the new one, permanently.
-  const oldSlug = newsArticleSlug(pathname);
-  if (oldSlug !== null) {
+  const oldArticle = newsArticle(pathname);
+  if (oldArticle !== null) {
     let decoded: string | null = null;
     try {
-      decoded = decodeURIComponent(oldSlug);
+      decoded = decodeURIComponent(oldArticle.slug);
     } catch {}
-    const target = decoded ? await renamedTo(decoded) : null;
+    const target = decoded ? await renamedTo(decoded, oldArticle.locale) : null;
     if (target) {
       const url = request.nextUrl.clone();
-      url.pathname = `${routePaths.news[defaultLocale]}/${encodeURIComponent(target)}`;
+      url.pathname = postPath(oldArticle.locale, encodeURIComponent(target));
       return NextResponse.redirect(url, 308);
     }
   }

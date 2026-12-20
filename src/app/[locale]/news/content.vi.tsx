@@ -1,9 +1,5 @@
-// Content and metadata for the vi news listing, lifted verbatim from the
-// old src/app/tin-tuc/page.tsx route.
-//
-// Article bodies come from /admin and exist only in Vietnamese, so `news` sits
-// in `hreflangExcluded` and these two files are not translations of each other.
-// See F4-F6 in output/I18N-TODO.md.
+// Content and metadata for the vi news listing: the Vietnamese posts. Their
+// English translations are listed on /en/news (content.en.tsx).
 
 import { Metadata } from "next";
 import Image from "next/image";
@@ -39,9 +35,6 @@ export async function buildMetadata({
   const currentPage = Math.max(1, parseInt(page || "1", 10) || 1);
   const canonical = canonicalForPage(currentPage);
 
-  // alternates() deliberately returns no hreflang for `news` — the English page
-  // shares this article list rather than translating it. See `hreflangExcluded`
-  // in src/lib/i18n/routes.ts.
   const base = alternates("news", LOCALE);
 
   return {
@@ -94,9 +87,9 @@ export default async function Content({
   const start = (currentPage - 1) * POSTS_PER_PAGE;
 
   const [posts, totalCount, allPostsForSchema] = await Promise.all([
-    getPublishedPosts(start, POSTS_PER_PAGE),
-    countPublishedPosts(),
-    getPublishedPosts(0, 1000),
+    getPublishedPosts(LOCALE, start, POSTS_PER_PAGE),
+    countPublishedPosts(LOCALE),
+    getPublishedPosts(LOCALE, 0, 1000),
   ]);
 
   const totalPages = Math.ceil(totalCount / POSTS_PER_PAGE);
