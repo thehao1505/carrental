@@ -52,7 +52,7 @@ export async function savePost(_prev: PostState, form: FormData): Promise<PostSt
 
   if (!title) return { error: "Cần có tiêu đề." };
   if (!slug) return { error: "Đường dẫn (slug) không hợp lệ." };
-  if (coverUrl && !/^(https:\/\/|\/uploads\/)/.test(coverUrl)) return { error: "Ảnh bìa không hợp lệ." };
+  if (coverUrl && !/^(https:\/\/|\/uploads\/|\/images\/)/.test(coverUrl)) return { error: "Ảnh bìa không hợp lệ." };
 
   let body: PostBody;
   try {
