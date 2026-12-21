@@ -4,10 +4,8 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import ImageExtension from "@tiptap/extension-image";
 import {
   Bold,
-  Captions,
   Heading2,
   Heading3,
   ImagePlus,
@@ -27,6 +25,7 @@ import { SeoPanel } from "./seo/seo-panel";
 import type { SeoSibling, SiblingPost } from "./seo/analyze";
 import { LinkDialog, type LinkTarget } from "./link-dialog";
 import { uploadImage } from "./upload-image";
+import { EditorImage, focusAltOfNewImage } from "./image-alts";
 import { postPath } from "@/lib/i18n/routes";
 
 const field = "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-forest-500 focus:outline-none";
@@ -88,7 +87,7 @@ export function PostEditor({ post, translationOf, linkTargets, siblings, otherPa
         heading: { levels: [2, 3, 4] },
         link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
       }),
-      ImageExtension,
+      EditorImage,
     ],
     content: (post?.body ?? { type: "doc", content: [{ type: "paragraph" }] }) as JSONContent,
     editorProps: { attributes: { class: "post-editor-content", "aria-label": "Nội dung bài viết", lang: locale } },
@@ -321,7 +320,6 @@ function Toolbar({ editor, onImage, onLink }: { editor: Editor | null; onImage: 
             bullet: e.isActive("bulletList"),
             ordered: e.isActive("orderedList"),
             quote: e.isActive("blockquote"),
-            image: e.isActive("image"),
             canUndo: e.can().undo(),
             canRedo: e.can().redo(),
           }
@@ -330,11 +328,6 @@ function Toolbar({ editor, onImage, onLink }: { editor: Editor | null; onImage: 
   if (!editor || !s) return <div className="h-11 border-b border-gray-200" />;
   const chain = () => editor.chain().focus();
 
-  const editAlt = () => {
-    const current = (editor.getAttributes("image").alt as string | undefined) ?? "";
-    const alt = window.prompt("Mô tả ảnh (alt): ảnh này cho thấy gì?", current);
-    if (alt !== null) chain().updateAttributes("image", { alt: alt.trim() }).run();
-  };
 
   const buttons = [
     { label: "Tiêu đề lớn", icon: Heading2, active: s.h2, run: () => chain().toggleHeading({ level: 2 }).run() },
@@ -347,7 +340,6 @@ function Toolbar({ editor, onImage, onLink }: { editor: Editor | null; onImage: 
     { label: "Trích dẫn", icon: Quote, active: s.quote, run: () => chain().toggleBlockquote().run() },
     { label: "Đường kẻ ngang", icon: Minus, active: false, run: () => chain().setHorizontalRule().run() },
     { label: "Chèn ảnh", icon: ImagePlus, active: false, run: () => fileRef.current?.click() },
-    ...(s.image ? [{ label: "Sửa mô tả ảnh", icon: Captions, active: false, run: editAlt }] : []),
   ];
 
   return (
@@ -385,8 +377,9 @@ function Toolbar({ editor, onImage, onLink }: { editor: Editor | null; onImage: 
           if (!file) return;
           const url = await onImage(file);
           if (!url) return;
-          const alt = window.prompt("Mô tả ảnh (alt), giúp SEO:", "") ?? "";
-          chain().setImage({ src: url, alt }).run();
+          // The alt field under the new image takes focus as soon as it appears.
+          focusAltOfNewImage(url);
+          chain().setImage({ src: url, alt: "" }).run();
         }}
       />
     </div>

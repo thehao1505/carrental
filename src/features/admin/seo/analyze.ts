@@ -459,7 +459,7 @@ export function analyzeDoc(doc: SeoDoc): SeoReport {
   const images = facts.images;
   if (images.length) {
     const missing = images.filter((i) => !i.alt).length;
-    add("images", "alts", missing ? `${missing}/${images.length} ảnh thiếu mô tả` : `${images.length} ảnh đều có mô tả`, missing ? "warn" : "good", missing ? (article ? "Bấm vào ảnh trong bài, chọn nút \"Sửa mô tả ảnh\"." : "Ảnh thiếu alt, Google không biết ảnh là gì.") : undefined);
+    add("images", "alts", missing ? `${missing}/${images.length} ảnh thiếu mô tả` : `${images.length} ảnh đều có mô tả`, missing ? "warn" : "good", missing ? (article ? "Điền ô \"Mô tả ảnh (alt)\" ngay dưới mỗi ảnh trong bài." : "Ảnh thiếu alt, Google không biết ảnh là gì.") : undefined);
     const vague = [...new Set(images.filter((i) => i.alt && isGenericAlt(i.alt)).map((i) => i.alt))];
     if (vague.length) add("images", "alts-generic", `${vague.length} ảnh có alt chung chung`, "warn", `${list(vague)}: nên nói ảnh cho thấy gì.`, 0.5);
     const seen = new Map<string, number>();
