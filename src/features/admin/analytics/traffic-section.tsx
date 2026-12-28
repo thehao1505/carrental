@@ -7,6 +7,8 @@ import { TrendChart } from "./trend-chart";
 import type { Bucket } from "./compute";
 import { StatTile } from "./stat-tile";
 import { trafficReport } from "./traffic";
+import { contactReport } from "./contact-clicks";
+import { ContactSection } from "./contact-section";
 
 const chartTitle: Record<Bucket, string> = {
   hour: "Lượt vào theo giờ",
@@ -48,7 +50,8 @@ export async function TrafficSection({ start, end, label, bucket, against }: {
   /** What the change is measured against: "so với hôm qua", "so với 30 ngày trước đó". */
   against: string;
 }) {
-  const t = await trafficReport(await getDb(), start, end, bucket);
+  const db = await getDb();
+  const [t, contact] = await Promise.all([trafficReport(db, start, end, bucket), contactReport(db, start, end)]);
   const vi = (n: number, digits = 0) => n.toLocaleString("vi-VN", { maximumFractionDigits: digits });
   const days = Math.max(1, Math.ceil((end - start) / 86_400_000));
   const hours = Math.max(1, Math.ceil((end - start) / 3_600_000));
@@ -80,6 +83,8 @@ export async function TrafficSection({ start, end, label, bucket, against }: {
         <h3 className="mb-3 font-semibold">{chartTitle[bucket]}</h3>
         {t.visits === 0 ? <p className="py-6 text-center text-sm text-gray-500">Chưa có lượt vào nào.</p> : <TrendChart points={t.series} prevLabel={prevLabel[bucket]} lastOpen={Date.now() - end < 60_000} />}
       </div>
+
+      <ContactSection r={contact} visits={t.visits} change={(now, before) => change(now, before, against)} />
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="rounded-xl bg-white p-4 ring-1 ring-black/5 sm:p-5">

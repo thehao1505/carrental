@@ -14,6 +14,9 @@ import { attribute, SOURCE_COOKIE, STAFF_COOKIE, type Attribution } from "@/lib/
  * visit that had one (not "direct") also goes in a 30-day cookie, which the
  * booking and contact APIs read to tag the lead.
  *
+ * It also reports taps on contact buttons (tel: and zalo.me links, the copy
+ * button, or copying the number by hand) to /api/contact-click.
+ *
  * Nothing here identifies the visitor: a random id per visit, no IP stored.
  */
 
@@ -75,7 +78,68 @@ function ping(path: string) {
   }).catch(() => {});
 }
 
+// ---------- contact taps ----------
+
+const PHONE_DIGITS = "941437070";
+type ContactKind = "call" | "zalo" | "copy";
+
+/** Which button it was: an ancestor's data-track wins, then the page landmark. */
+function placementOf(el: Element): string {
+  const tagged = el.closest<HTMLElement>("[data-track]");
+  if (tagged?.dataset.track) return tagged.dataset.track;
+  if (el.closest("footer")) return "footer";
+  if (el.closest("header")) return "header";
+  return "page";
+}
+
+let lastSent = { key: "", at: 0 };
+
+/** Tells /api/contact-click; sendBeacon survives the tel:/Zalo navigation that follows. */
+export function trackContact(kind: ContactKind, placement: string) {
+  if (hasCookie(STAFF_COOKIE) || navigator.webdriver) return;
+  const path = location.pathname;
+  // A double tap, or a copy button that also fires the copy event, counts once.
+  const key = `${kind}|${path}`;
+  const now = Date.now();
+  if (key === lastSent.key && now - lastSent.at < 2000) return;
+  lastSent = { key, at: now };
+  const s = read();
+  const body = JSON.stringify({ kind, placement, path, visitId: s?.id, source: s?.source });
+  try {
+    if (navigator.sendBeacon?.("/api/contact-click", body)) return;
+  } catch {}
+  fetch("/api/contact-click", { method: "POST", body, keepalive: true }).catch(() => {});
+}
+
+function onClick(e: MouseEvent) {
+  const el = e.target instanceof Element ? e.target.closest("a[href], [data-copy-phone]") : null;
+  if (!el) return;
+  if (el.hasAttribute("data-copy-phone")) return; // the button calls trackContact itself
+  const href = el.getAttribute("href") ?? "";
+  if (/^tel:/i.test(href)) trackContact("call", placementOf(el));
+  else if (/^https?:\/\/(www\.)?zalo\.me\//i.test(href)) trackContact("zalo", placementOf(el));
+}
+
+/** The visitor copying the number by hand (select + copy, or long-press on a phone). */
+function onCopy() {
+  const sel = document.getSelection();
+  const text = sel?.toString() ?? "";
+  if (!text.replace(/\D/g, "").includes(PHONE_DIGITS)) return;
+  const node = sel?.anchorNode;
+  const el = node instanceof Element ? node : node?.parentElement;
+  trackContact("copy", el ? placementOf(el) : "page");
+}
+
 export function VisitBeacon() {
+  useEffect(() => {
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("copy", onCopy);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("copy", onCopy);
+    };
+  }, []);
+
   const pathname = usePathname();
 
   useEffect(() => {

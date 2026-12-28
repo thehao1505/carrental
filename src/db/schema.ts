@@ -236,12 +236,40 @@ export const visits = pgTable(
   // owner, which RLS doesn't restrict.
 ).enableRLS();
 
+export const contactKinds = ["call", "zalo", "copy"] as const;
+export type ContactKind = (typeof contactKinds)[number];
+
+/**
+ * Taps on the site's contact buttons, from src/features/visit-beacon.tsx via
+ * /api/contact-click: "call" (a tel: link), "zalo" (a zalo.me link) and "copy"
+ * (the copy-number button, or the visitor copying the number by hand).
+ * Staff browsers aren't counted. No IP is stored.
+ */
+export const contactClicks = pgTable(
+  "contact_clicks",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    kind: text("kind").$type<ContactKind>().notNull(),
+    /** Public path the tap happened on. */
+    path: text("path").notNull(),
+    /** Which button: "floating", "header", "footer", "booking" … or "page" for one in the page body. */
+    placement: text("placement").notNull(),
+    /** The visits row it belongs to, when the beacon had one; not a foreign key, visits get pruned. */
+    visitId: text("visit_id"),
+    source: text("source").$type<VisitSource>(),
+    device: text("device").$type<"mobile" | "desktop">().notNull(),
+  },
+  (t) => [index("contact_clicks_at_idx").on(t.at)],
+).enableRLS();
+
 export type User = typeof users.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type LeadActivity = typeof leadActivities.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type Visit = typeof visits.$inferSelect;
+export type ContactClick = typeof contactClicks.$inferSelect;
 
 /**
  * What a page that isn't a news post is for, which sets how it is scored

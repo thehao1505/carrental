@@ -70,6 +70,9 @@ export const en = {
     zaloLabel: "Chat on Zalo",
     zaloAria: "Chat on Zalo at {phone}",
     backToTopAria: "Back to top",
+    copyAria: "Copy the number {phone}",
+    copyHint: "Click to copy",
+    copied: "Copied",
   },
 
   map: {

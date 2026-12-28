@@ -50,6 +50,13 @@
       "when": 1797768299129,
       "tag": "0006_post_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798459475097,
+      "tag": "0007_contact_clicks",
+      "breakpoints": true
     }
   ]
 }

@@ -59,6 +59,9 @@ export const vi = {
     zaloLabel: "Nhắn Zalo",
     zaloAria: "Nhắn Zalo {phone}",
     backToTopAria: "Lên đầu trang",
+    copyAria: "Sao chép số {phone}",
+    copyHint: "Bấm để sao chép",
+    copied: "Đã sao chép",
   },
 
   map: {

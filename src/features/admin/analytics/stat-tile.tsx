@@ -1,10 +1,12 @@
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
+export type Delta = { text: string; direction: "up" | "down" | "flat"; good: boolean | null };
+
 type Props = {
   label: string;
   value: string;
   /** Change vs the previous period, already signed; null hides it. */
-  delta?: { text: string; direction: "up" | "down" | "flat"; good: boolean | null } | null;
+  delta?: Delta | null;
   hint?: string;
 };
 

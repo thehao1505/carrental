@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { trackContact } from "@/features/visit-beacon";
 import type { Dictionary } from "@/lib/i18n/types";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { isBookingPath } from "@/lib/i18n/routes";
@@ -16,20 +18,45 @@ export default function FloatingContactButtons({
   phoneNumber = "0941437070",
   zaloNumber = "0941437070",
 }: FloatingContactButtonsProps) {
+  const pathname = usePathname();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // A desktop has nothing to dial a tel: link with, so its pill copies the number.
+  const copy = async () => {
+    trackContact("copy", "floating");
+    try {
+      await navigator.clipboard.writeText(phoneNumber);
+    } catch {
+      return;
+    }
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 2000);
+  };
+
   // The booking wizard carries Call and Zalo in its own bottom bar; floating
   // buttons there would sit on top of the form's controls.
-  if (isBookingPath(usePathname())) return null;
+  if (isBookingPath(pathname)) return null;
   return (
-    <div className="fixed bottom-24 right-5 flex flex-col items-end gap-3 z-50">
+    <div data-track="floating" className="fixed bottom-24 right-5 flex flex-col items-end gap-3 z-50">
       {/* Phone Button */}
       <div className="group flex items-center gap-3">
-        {/* Tooltip — desktop only; hidden on mobile to avoid overlapping body text */}
-        <div className="hidden md:block pointer-events-none opacity-0 motion-safe:translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 ease-out">
-          <div className="relative bg-gray-900/90 text-white text-sm font-medium px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg">
-            {phoneNumber}
-            <div className="absolute right-[-6px] top-1/2 -translate-y-1/2 border-4 border-transparent border-l-gray-900/90" />
-          </div>
-        </div>
+        {/* Copy pill — desktop only; hidden on mobile to avoid overlapping body text */}
+        <button
+          type="button"
+          data-copy-phone
+          onClick={copy}
+          aria-label={interpolate(dict.copyAria, { phone: phoneNumber })}
+          className={`hidden md:block pointer-events-none group-hover:pointer-events-auto focus-visible:pointer-events-auto group-hover:opacity-100 group-hover:translate-x-0 focus-visible:opacity-100 focus-visible:translate-x-0 transition-all duration-200 ease-out ${copied ? "opacity-100 translate-x-0" : "opacity-0 motion-safe:translate-x-2"}`}
+        >
+          <span className="relative block bg-gray-900/90 hover:bg-gray-900 text-white text-sm font-medium px-3 py-1.5 rounded-lg whitespace-nowrap shadow-lg text-left">
+            <span aria-live="polite">{copied ? `✓ ${dict.copied}` : phoneNumber}</span>
+            <span className="block text-[11px] font-normal text-white/70">{dict.copyHint}</span>
+            <span className="absolute right-[-6px] top-1/2 -translate-y-1/2 border-4 border-transparent border-l-gray-900/90" />
+          </span>
+        </button>
         {/* Button */}
         <a
           href={`tel:${phoneNumber}`}

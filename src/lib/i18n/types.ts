@@ -52,6 +52,10 @@ export type Dictionary = {
     /** Uses the `{phone}` placeholder. */
     zaloAria: string;
     backToTopAria: string;
+    /** Desktop pill beside the call button that copies the number. Uses `{phone}`. */
+    copyAria: string;
+    copyHint: string;
+    copied: string;
   };
 
   map: {
