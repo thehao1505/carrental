@@ -17,6 +17,8 @@ cd "$DIR"
 
 git fetch -q origin main
 new=$(git rev-parse origin/main)
+# Never deploy a main that predates this setup (it has no Dockerfile / compose file).
+git cat-file -e "$new:deploy/docker-compose.yml" 2>/dev/null || exit 0
 old=$(cat "$STATE" 2>/dev/null || git rev-parse HEAD)
 if [[ "$FORCE" != "--force" ]]; then
   [[ "$new" == "$old" ]] && exit 0
