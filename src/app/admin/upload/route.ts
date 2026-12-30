@@ -5,8 +5,7 @@ import { IMAGE_TYPES, MAX_IMAGE_BYTES, saveImage } from "@/lib/admin/storage";
 /**
  * Image upload for the post editor. Lives under /admin so the session cookie
  * (path=/admin) is sent and the proxy gates it; checked here again anyway.
- * The editor shrinks photos in the browser first, which keeps uploads well
- * under Vercel's 4.5 MB request limit.
+ * The editor shrinks photos in the browser first, so uploads stay small.
  */
 export async function POST(request: NextRequest) {
   if (!(await getSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

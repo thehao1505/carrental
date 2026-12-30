@@ -35,7 +35,7 @@ DVDL Đại Dương Ban Mê rents cars with drivers (4, 7, 16, 29, 45 seats and 
 
 ## Capabilities and Constraints
 
-- Next.js App Router, Tailwind CSS v4, deployed on Vercel. Dictionaries in `src/lib/i18n/dictionaries/` carry all UI copy.
+- Next.js App Router, Tailwind CSS v4, self-hosted in Docker on an Oracle Cloud VPS (deploy/README.md). Dictionaries in `src/lib/i18n/dictionaries/` carry all UI copy.
 - The home page H1 ("Cho Thuê Xe Du Lịch Đắk Lắk - Xe 4 đến 45 Chỗ Có Tài Xế" and its English counterpart) must stay as written.
 - The home page must keep its existing content blocks: vehicle types, customer testimonials, and news. They may be reordered or restyled, not removed.
 - The Geist type family stays.

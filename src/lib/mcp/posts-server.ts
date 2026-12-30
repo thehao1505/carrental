@@ -87,7 +87,7 @@ function isOwnImage(src: string): boolean {
   if (src.startsWith("/uploads/") || src.startsWith("/images/")) return true;
   try {
     const u = new URL(src);
-    return u.protocol === "https:" && (u.hostname.endsWith(".public.blob.vercel-storage.com") || u.hostname === "cdn.sanity.io");
+    return u.protocol === "https:" && u.hostname === "cdn.sanity.io";
   } catch {
     return false;
   }

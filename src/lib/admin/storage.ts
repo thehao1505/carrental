@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
 /**
- * Where uploaded images go. With BLOB_READ_WRITE_TOKEN set (Vercel Blob,
- * production) the file goes to Blob and the public Blob URL comes back.
- * Without it, in development only, the file is written to public/uploads so
- * the editor works offline; that folder is gitignored.
+ * Where uploaded images go: a folder on the server's disk, UPLOAD_DIR
+ * (production: a Docker volume, see deploy/docker-compose.yml), else
+ * public/uploads in development (gitignored). They are served at /uploads/<name>
+ * by src/app/uploads/[name]/route.ts, so files added after the build show up.
  */
 
 export const IMAGE_TYPES: Record<string, string> = {
@@ -19,8 +19,8 @@ export const IMAGE_TYPES: Record<string, string> = {
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-export function hasBlobStorage(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+export function uploadDir(): string {
+  return process.env.UPLOAD_DIR || join(process.cwd(), "public", "uploads");
 }
 
 /** URL-safe, readable file name: "Hồ Lắk.JPG" → "ho-lak". */
@@ -44,14 +44,7 @@ export async function saveImage(data: Buffer | ArrayBuffer, originalName: string
   const name = `${fileStem(originalName)}-${randomBytes(4).toString("hex")}.${ext}`;
   const body = Buffer.isBuffer(data) ? data : Buffer.from(data);
 
-  if (hasBlobStorage()) {
-    const { put } = await import("@vercel/blob");
-    const blob = await put(`posts/${name}`, body, { access: "public", contentType });
-    return blob.url;
-  }
-
-  if (process.env.VERCEL_ENV) throw new Error("BLOB_READ_WRITE_TOKEN is not set");
-  const dir = join(process.cwd(), "public", "uploads");
+  const dir = uploadDir();
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, name), body);
   return `/uploads/${name}`;

@@ -14,7 +14,7 @@ export type VerifiedSession = SessionPayload & { /** Issued-at, in seconds. */ i
 function secret(): Uint8Array {
   const value = process.env.AUTH_SECRET;
   if (!value) {
-    if (process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview") {
+    if (process.env.DEPLOY_ENV === "production") {
       throw new Error("AUTH_SECRET is not set");
     }
     return new TextEncoder().encode("dev-only-secret-do-not-use-in-production");

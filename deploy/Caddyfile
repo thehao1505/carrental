@@ -1,0 +1,11 @@
+# TLS certificates come from Let's Encrypt automatically once DNS points here.
+
+dvdldaiduong.com {
+	redir https://www.dvdldaiduong.com{uri} permanent
+}
+
+www.dvdldaiduong.com {
+	encode zstd gzip
+	# Security headers (HSTS, CSP, …) are set by Next in next.config.ts.
+	reverse_proxy app:3000
+}

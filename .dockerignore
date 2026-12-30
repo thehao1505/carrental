@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env*
+.data
+.claude
+.impeccable
+output
+public/uploads
+deploy/app.env
+*.tsbuildinfo

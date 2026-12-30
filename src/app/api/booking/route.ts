@@ -193,7 +193,7 @@ export async function POST(request: NextRequest) {
 
   const subject = `Đặt xe: ${name.replace(/[\r\n]/g, " ")} – ${vehicleName[vehicle]} – ${viDate(startDate)}${isEnglish ? " [EN]" : ""}`;
 
-  // Local dev usually has no mail credentials (they live in Vercel). Rather
+  // Local dev usually has no mail credentials (they live on the server). Rather
   // than fail, save the email as an HTML file so the flow can be tested.
   const mailConfigured = process.env.EMAIL_USER && process.env.EMAIL_PASS && process.env.ADMIN_EMAIL;
   if (!mailConfigured && process.env.NODE_ENV !== "production") {

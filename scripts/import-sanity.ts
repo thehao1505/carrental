@@ -7,15 +7,15 @@
  *
  * Reads the public Sanity HTTP API (no token, published documents only),
  * converts Portable Text to the Tiptap JSON the /admin editor uses, and copies
- * every image to our own storage (Vercel Blob when BLOB_READ_WRITE_TOKEN is
- * set, public/uploads otherwise). Slugs, publish dates and last-edited dates
+ * every image to our own storage (UPLOAD_DIR on the server, public/uploads
+ * otherwise). Slugs, publish dates and last-edited dates
  * carry over unchanged so URLs and sitemap dates stay the same.
  *
  * Local PGlite: stop `npm run dev` first; two processes can't share it.
  */
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "../src/db/client";
-import { hasBlobStorage, saveImage } from "../src/lib/admin/storage";
+import { saveImage, uploadDir } from "../src/lib/admin/storage";
 
 const PROJECT = "uwsrzhrh";
 const DATASET = "production";
@@ -152,8 +152,8 @@ async function convertBody(body: SanityPost["body"], slug: string): Promise<TNod
 }
 
 async function main() {
-  if (!keepSanityUrls && process.env.DATABASE_URL && !hasBlobStorage()) {
-    throw new Error("Importing into a real database needs BLOB_READ_WRITE_TOKEN (or pass --keep-sanity-urls).");
+  if (!keepSanityUrls && process.env.DATABASE_URL && !process.env.UPLOAD_DIR) {
+    throw new Error("Importing into a real database: run it on the server with UPLOAD_DIR set (or pass --keep-sanity-urls).");
   }
   const url = `https://${PROJECT}.api.sanity.io/v2024-01-01/data/query/${DATASET}?query=${encodeURIComponent(QUERY)}`;
   const res = await fetch(url);
@@ -188,7 +188,7 @@ async function main() {
     imported++;
     console.log(`  ${existing ? "update" : "add"}   ${p.slug}`);
   }
-  console.log(`Done: ${imported} imported, ${copied.size} images copied${hasBlobStorage() ? " to Vercel Blob" : keepSanityUrls ? "" : " to public/uploads"}.`);
+  console.log(`Done: ${imported} imported, ${copied.size} images copied${keepSanityUrls ? "" : ` to ${uploadDir()}`}.`);
   process.exit(0);
 }
 

@@ -39,7 +39,7 @@ export async function recordSlugChange(
  * ignored, the sitemap still covers it. Key file: public/a6166697b4656c68b9262b33878b5b64.txt
  */
 export function pingIndexNow(locale: Locale, slug: string) {
-  if (process.env.VERCEL_ENV !== "production") return;
+  if (process.env.DEPLOY_ENV !== "production") return;
   after(async () => {
     const host = "www.dvdldaiduong.com";
     const key = "a6166697b4656c68b9262b33878b5b64";

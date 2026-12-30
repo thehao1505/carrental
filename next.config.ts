@@ -32,7 +32,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   // OpenStreetMap tiles for the booking map (/dat-xe).
-  `img-src 'self' data: blob: https://cdn.sanity.io https://*.public.blob.vercel-storage.com https://tile.openstreetmap.org ${googleTagHosts}`,
+  `img-src 'self' data: blob: https://cdn.sanity.io https://tile.openstreetmap.org ${googleTagHosts}`,
   "frame-src https://www.google.com https://maps.google.com https://www.googletagmanager.com https://td.doubleclick.net",
   `connect-src 'self' ${googleTagHosts}`,
   "object-src 'none'",
@@ -42,6 +42,8 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Self-contained server in .next/standalone for the Docker image (Dockerfile).
+  output: "standalone",
   // Local dev database (src/db/client.ts). Loads WASM at runtime, so keep it out of the bundle.
   // postgres: the Supabase driver. Bundled, the proxy picks its edge build and hangs.
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
@@ -92,11 +94,6 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "cdn.sanity.io",
-      },
-      // Images uploaded in /admin (src/lib/admin/storage.ts).
-      {
-        protocol: "https",
-        hostname: "*.public.blob.vercel-storage.com",
       },
     ],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 400],
