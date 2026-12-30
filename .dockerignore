@@ -3,7 +3,6 @@ node_modules
 .git
 .env*
 .data
-.vercel
 .claude
 .impeccable
 output

@@ -11,7 +11,8 @@
  *   node scripts/indexnow_submit.mjs                # submit every URL in sitemap.xml
  *   node scripts/indexnow_submit.mjs <url> [<url>]  # submit specific URLs
  *
- * Recommended CI hook (Vercel "Production Deployment Succeeded"):
+ * Saving a post already pings IndexNow (src/lib/posts/publish.ts). Run this
+ * by hand after a deploy that changes many pages:
  *   node scripts/indexnow_submit.mjs
  *
  * Verification: https://www.dvdldaiduong.com/a6166697b4656c68b9262b33878b5b64.txt

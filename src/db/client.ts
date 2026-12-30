@@ -6,7 +6,7 @@ import * as schema from "./schema";
  *
  * With DATABASE_URL set, it connects to that Postgres: Neon URLs go over
  * Neon's HTTP driver; anything else (Supabase, plain Postgres) over
- * postgres-js. For Supabase on Vercel use the pooler URL in transaction mode
+ * postgres-js. For Supabase use the pooler URL in transaction mode
  * (port 6543); prepared statements are off because that pooler can't keep them.
  * Local development without DATABASE_URL runs PGlite, an in-process Postgres
  * stored in .data/pglite, and applies the migrations in drizzle/ on start, so
@@ -33,11 +33,11 @@ async function connect(): Promise<Db> {
     }
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
-    // A few connections per serverless instance; the Supabase pooler multiplexes them.
+    // A few connections for the one server process; the Supabase pooler multiplexes them.
     // max_pipeline: 1 — with every connection busy, postgres-js otherwise sends the
     // next query down a busy one (pipelining). Supavisor in transaction mode can
-    // lose the reply to a pipelined query, and the request hangs until Vercel kills
-    // it (/admin/analytics runs 4 queries at once: 300 s timeout). Queue instead.
+    // lose the reply to a pipelined query, and the request hangs (/admin/analytics runs 4 queries at once).
+    // Queue instead.
     return drizzle(postgres(url, { prepare: false, max: 3, max_pipeline: 1, ...sslFor(url) }), { schema }) as unknown as Db;
   }
 

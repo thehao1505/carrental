@@ -105,7 +105,7 @@ export const leads = pgTable(
     /**
      * Where the visitor came from and roughly where they are, captured when the
      * form was sent (src/lib/visits/request.ts). `ip` is for spotting spam and
-     * is cleared after 90 days; the location is Vercel's guess from that IP.
+     * is cleared after 90 days; the location comes from CDN headers, if any.
      */
     ip: text("ip"),
     country: text("country"),

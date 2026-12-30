@@ -7,8 +7,8 @@
  *
  * Reads the public Sanity HTTP API (no token, published documents only),
  * converts Portable Text to the Tiptap JSON the /admin editor uses, and copies
- * every image to our own storage (Vercel Blob when BLOB_READ_WRITE_TOKEN is
- * set, public/uploads otherwise). Slugs, publish dates and last-edited dates
+ * every image to our own storage (UPLOAD_DIR on the server, public/uploads
+ * otherwise). Slugs, publish dates and last-edited dates
  * carry over unchanged so URLs and sitemap dates stay the same.
  *
  * Local PGlite: stop `npm run dev` first; two processes can't share it.

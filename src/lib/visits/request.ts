@@ -6,8 +6,8 @@ import { parseSourceCookie, SOURCE_COOKIE } from "./source";
  * What the request itself says about the visitor. Caddy (deploy/Caddyfile) puts
  * the client IP in x-forwarded-for. Location comes only from a CDN in front:
  * Cloudflare's cf-ipcountry (plus cf-region-code / cf-ipcity with its "visitor
- * location headers" transform), or x-vercel-ip-* on Vercel (city names are
- * URL-encoded). Served straight from the VPS, these are absent and stay null.
+ * location headers" transform; values may be URL-encoded). Served straight
+ * from the VPS, these are absent and stay null.
  *
  * Mobile carriers route many subscribers through gateways in Hà Nội and
  * TP.HCM, so a 4G visitor's city is often the gateway's, not theirs.
@@ -27,9 +27,9 @@ export type Geo = { country: string | null; region: string | null; city: string 
 
 export function geoOf(req: NextRequest): Geo {
   return {
-    country: header(req, "cf-ipcountry", 2) ?? header(req, "x-vercel-ip-country", 2),
-    region: header(req, "cf-region-code", 10) ?? header(req, "x-vercel-ip-country-region", 10),
-    city: header(req, "cf-ipcity") ?? header(req, "x-vercel-ip-city"),
+    country: header(req, "cf-ipcountry", 2),
+    region: header(req, "cf-region-code", 10),
+    city: header(req, "cf-ipcity"),
   };
 }
 
