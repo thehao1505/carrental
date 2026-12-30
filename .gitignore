@@ -43,3 +43,6 @@ next-env.d.ts
 # local admin data (PGlite) and dev uploads
 /.data/
 /public/uploads/
+
+# VPS secrets (deploy/README.md)
+deploy/app.env

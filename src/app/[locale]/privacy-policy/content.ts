@@ -25,7 +25,7 @@ export const privacyPolicyContent: PolicyDocument = {
       },
       {
         h2: "4. Nơi lưu trữ và đơn vị cung cấp dịch vụ",
-        bodyHtml: "<p class=\"mb-2\">Yêu cầu bạn gửi được lưu trong hệ thống quản lý khách hàng của chúng tôi và gửi về email của cửa hàng. Để vận hành, chúng tôi sử dụng các đơn vị cung cấp dịch vụ sau, xử lý dữ liệu thay mặt chúng tôi:</p><ul class=\"list-disc pl-6 space-y-1\"><li><strong>Supabase</strong>: cơ sở dữ liệu, máy chủ đặt tại Nhật Bản</li><li><strong>Vercel</strong>: lưu trữ và vận hành website, máy chủ đặt tại Singapore</li><li><strong>Google</strong>: hộp thư Gmail nhận thông báo yêu cầu mới; Google Analytics và Google Ads</li></ul><p class=\"mt-3\">Như vậy, dữ liệu của bạn được lưu trên máy chủ đặt ở nước ngoài. Khi gửi yêu cầu qua website, bạn đồng ý với việc chuyển dữ liệu này. Các đơn vị trên chỉ được dùng dữ liệu để cung cấp dịch vụ cho chúng tôi.</p>",
+        bodyHtml: "<p class=\"mb-2\">Yêu cầu bạn gửi được lưu trong hệ thống quản lý khách hàng của chúng tôi và gửi về email của cửa hàng. Để vận hành, chúng tôi sử dụng các đơn vị cung cấp dịch vụ sau, xử lý dữ liệu thay mặt chúng tôi:</p><ul class=\"list-disc pl-6 space-y-1\"><li><strong>Supabase</strong>: cơ sở dữ liệu, máy chủ đặt tại Nhật Bản</li><li><strong>Oracle Cloud</strong>: lưu trữ và vận hành website, máy chủ đặt tại Malaysia</li><li><strong>Google</strong>: hộp thư Gmail nhận thông báo yêu cầu mới; Google Analytics và Google Ads</li></ul><p class=\"mt-3\">Như vậy, dữ liệu của bạn được lưu trên máy chủ đặt ở nước ngoài. Khi gửi yêu cầu qua website, bạn đồng ý với việc chuyển dữ liệu này. Các đơn vị trên chỉ được dùng dữ liệu để cung cấp dịch vụ cho chúng tôi.</p>",
       },
       {
         h2: "5. Chia sẻ thông tin",
@@ -71,7 +71,7 @@ export const privacyPolicyContent: PolicyDocument = {
       },
       {
         h2: "4. Where it is stored and who processes it",
-        bodyHtml: "<p class=\"mb-2\">Requests you send are stored in our customer management system and emailed to our inbox. To run this, we use the following service providers, which process data on our behalf:</p><ul class=\"list-disc pl-6 space-y-1\"><li><strong>Supabase</strong>: database, servers in Japan</li><li><strong>Vercel</strong>: website hosting, servers in Singapore</li><li><strong>Google</strong>: the Gmail inbox that receives new requests; Google Analytics and Google Ads</li></ul><p class=\"mt-3\">Your data is therefore stored on servers outside Vietnam. By sending a request through this website, you agree to this transfer. These providers may only use the data to provide their services to us.</p>",
+        bodyHtml: "<p class=\"mb-2\">Requests you send are stored in our customer management system and emailed to our inbox. To run this, we use the following service providers, which process data on our behalf:</p><ul class=\"list-disc pl-6 space-y-1\"><li><strong>Supabase</strong>: database, servers in Japan</li><li><strong>Oracle Cloud</strong>: website hosting, servers in Malaysia</li><li><strong>Google</strong>: the Gmail inbox that receives new requests; Google Analytics and Google Ads</li></ul><p class=\"mt-3\">Your data is therefore stored on servers outside Vietnam. By sending a request through this website, you agree to this transfer. These providers may only use the data to provide their services to us.</p>",
       },
       {
         h2: "5. Sharing your information",

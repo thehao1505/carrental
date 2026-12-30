@@ -15,7 +15,7 @@
  */
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "../src/db/client";
-import { hasBlobStorage, saveImage } from "../src/lib/admin/storage";
+import { saveImage, uploadDir } from "../src/lib/admin/storage";
 
 const PROJECT = "uwsrzhrh";
 const DATASET = "production";
@@ -152,8 +152,8 @@ async function convertBody(body: SanityPost["body"], slug: string): Promise<TNod
 }
 
 async function main() {
-  if (!keepSanityUrls && process.env.DATABASE_URL && !hasBlobStorage()) {
-    throw new Error("Importing into a real database needs BLOB_READ_WRITE_TOKEN (or pass --keep-sanity-urls).");
+  if (!keepSanityUrls && process.env.DATABASE_URL && !process.env.UPLOAD_DIR) {
+    throw new Error("Importing into a real database: run it on the server with UPLOAD_DIR set (or pass --keep-sanity-urls).");
   }
   const url = `https://${PROJECT}.api.sanity.io/v2024-01-01/data/query/${DATASET}?query=${encodeURIComponent(QUERY)}`;
   const res = await fetch(url);
@@ -188,7 +188,7 @@ async function main() {
     imported++;
     console.log(`  ${existing ? "update" : "add"}   ${p.slug}`);
   }
-  console.log(`Done: ${imported} imported, ${copied.size} images copied${hasBlobStorage() ? " to Vercel Blob" : keepSanityUrls ? "" : " to public/uploads"}.`);
+  console.log(`Done: ${imported} imported, ${copied.size} images copied${keepSanityUrls ? "" : ` to ${uploadDir()}`}.`);
   process.exit(0);
 }
 

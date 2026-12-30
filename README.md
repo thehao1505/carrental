@@ -132,4 +132,4 @@ báo IndexNow, giống `/admin`.
   `Authorization: Bearer <MCP_TOKEN>`.
 - claude.ai / ChatGPT (custom connector, không gửi được header): URL
   `https://www.dvdldaiduong.com/api/mcp/<MCP_TOKEN>`. URL này là mật khẩu, đừng chia sẻ.
-- Lộ token: đổi `MCP_TOKEN` trên Vercel rồi redeploy, mọi kết nối cũ mất quyền.
+- Lộ token: đổi `MCP_TOKEN` trong `/srv/carrental/deploy/app.env` trên VPS rồi `docker compose up -d app` (xem deploy/README.md), mọi kết nối cũ mất quyền.

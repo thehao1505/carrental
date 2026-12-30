@@ -1,0 +1,40 @@
+# On the VPS: /srv/carrental (scripts/deploy-vps.sh copies the repo there).
+# Secrets live in /srv/carrental/deploy/app.env, never in git.
+name: carrental
+
+services:
+  app:
+    build: ..
+    image: carrental:latest
+    restart: unless-stopped
+    env_file: app.env
+    environment:
+      DEPLOY_ENV: production
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - /srv/carrental-data/uploads:/app/uploads
+    # Only Caddy talks to it; 3000 on the host is Grafana.
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/robots.txt"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # The VM's private address (Oracle NATs the public IP to it). Not 0.0.0.0:
+    # tailscaled already holds 443 on the tailnet address.
+    ports:
+      - "${BIND_IP:-10.0.0.250}:80:80"
+      - "${BIND_IP:-10.0.0.250}:443:443"
+      - "${BIND_IP:-10.0.0.250}:443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/carrental-data/caddy/data:/data
+      - /srv/carrental-data/caddy/config:/config
+    depends_on:
+      - app
